@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teia Eficiência · Gestão, dados e inteligência para saúde e educação</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Ajudamos instituições de saúde e de educação, públicas e privadas, a transformar os dados que já têm em decisões, ações e resultados que dá para conferir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..600,0..100,0..1;1,9..144,300..600,0..100,0..1&amp;display=swap" rel="stylesheet">
+<style>
+:root{--azul:#12304A;--verde:#3FA69C;--verde-esc:#0B6B66;--verde-cl:#A6E2DA;--ambar:#E0A030;--fundo:#F6F8F9;--texto:#3A5468;--linha:#DCE4E8}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--azul);background:#fff;line-height:1.6}
+a{color:var(--verde-esc)}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:400;line-height:1.15;margin:0;font-variation-settings:'SOFT' 100,'opsz' 144}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--verde-esc);margin:0 0 12px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:999px;font-weight:600;text-decoration:none;font-size:15px}
+.btn-p{background:var(--azul);color:#fff}.btn-p:hover{background:#0b2235}
+.btn-s{border:1.5px solid var(--azul);color:var(--azul)}.btn-s:hover{background:var(--fundo)}
+header{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--linha);z-index:5}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap}
+.nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.nav ul a{color:var(--azul);text-decoration:none;font-size:15px;font-weight:500}.nav ul a:hover{color:var(--verde-esc)}
+.hero{text-align:center;padding:8px 0 72px;background:linear-gradient(#fff,var(--fundo))}
+.hero-logo{max-width:100%;height:auto;display:block;margin:0 auto}
+.hero .tag{font-size:12px;font-weight:500;letter-spacing:8px;text-transform:uppercase;color:#5A7080;margin:-26px 0 20px}
+.hero h1{font-size:clamp(34px,5vw,56px);max-width:860px;margin:0 auto}
+.hero h1 em{color:var(--verde-esc)}
+.hero p.lead{font-size:19px;color:var(--texto);max-width:680px;margin:16px auto 28px}
+.ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+section{padding:88px 0}
+.sec-h{max-width:720px;margin-bottom:44px}
+.sec-h h2{font-size:clamp(30px,4vw,42px)}
+.sec-h p{font-size:17px;color:var(--texto);margin:14px 0 0}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.card{background:#fff;border:1px solid var(--linha);border-radius:20px;padding:32px}
+.card h3{font-size:24px;margin:16px 0 8px}
+.card p{margin:0;color:var(--texto)}
+.passo{font-family:Fraunces,serif;font-size:15px;color:var(--verde-esc)}
+.frase{margin:40px 0 0;padding:24px 28px;border-radius:16px;background:var(--azul);color:#fff;font-family:Fraunces,serif;font-size:22px;display:flex;align-items:center;gap:14px}
+.frase .pt{width:14px;height:14px;border-radius:50%;background:var(--ambar);flex:none}
+.area{border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:14px}
+.area.saude{background:#EAF6F4}.area.edu{background:#EEF2F7}
+.area h3{font-size:32px}
+.area ul{margin:0;padding-left:20px;color:var(--texto)}
+.area .link{margin-top:auto;font-weight:600}
+.fund{display:flex;gap:24px;align-items:flex-start}
+.foto{width:120px;height:120px;border-radius:50%;flex:none;background:#E3ECEF;display:flex;align-items:center;justify-content:center;font-family:Fraunces,serif;font-size:36px;color:#5A7080}
+.fund h3{font-size:26px}
+.fund .papel{font-size:14px;font-weight:600;color:var(--verde-esc);margin:4px 0 10px;letter-spacing:.5px}
+.quem-txt{max-width:760px;display:flex;flex-direction:column;gap:18px;font-size:18px;color:var(--texto);margin-bottom:40px}.quem-txt p{margin:0}.quem-txt strong{color:var(--azul)}.porque{display:flex;gap:14px;align-items:flex-start;background:var(--fundo);border-radius:16px;padding:20px 24px;font-size:16px}.porque .pt{width:12px;height:12px;border-radius:50%;background:var(--ambar);flex:none;margin-top:8px}.dif .card h3{margin-top:0}.fund p:last-child{font-size:15px}.wip{display:inline-block;font-size:12px;font-weight:600;background:#FFF3DC;color:#7A5200;border-radius:999px;padding:4px 10px;margin-bottom:10px}
+.cursos{padding:0 0 56px}.cursos .box{background:#fff;border:1px solid var(--linha);border-radius:24px;padding:28px 32px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}.cursos .eyebrow{margin:0 0 6px}.cursos h2{font-size:26px;margin:0}.curso{display:flex;flex-direction:column;gap:6px;border-radius:16px;padding:18px 20px;text-decoration:none;color:var(--azul);transition:transform .15s}.curso:hover{transform:translateY(-2px)}.curso.saude{background:#EAF6F4}.curso.edu{background:#EEF2F7}.curso b{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--verde-esc)}.curso span{font-size:15px;color:var(--texto)}.curso em{font-style:normal;font-weight:600;font-size:15px}
+.sol .card{display:flex;flex-direction:column}.sol h3{margin-top:6px}.verbo{margin:0;font-size:13px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--verde-esc)}.verbo span{display:inline-block;color:var(--ambar);margin-right:6px}.links{list-style:none;padding:18px 0 0;margin:auto 0 0;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--linha)}.sol .card>p:not(.verbo){margin-bottom:22px}.links a{font-weight:600;color:var(--azul);text-decoration:none}.links a:hover{color:var(--verde-esc)}.links small{display:block;font-weight:400;font-size:13px;color:#5A7080}
+.cta-final{background:var(--azul);color:#fff;border-radius:28px;padding:56px;display:flex;justify-content:space-between;align-items:center;gap:32px;flex-wrap:wrap}
+.cta-final h2{font-size:clamp(28px,3.5vw,38px);max-width:620px}
+.cta-final p{color:#C9D6DE;margin:12px 0 0;max-width:620px}
+.cta-final .btn-p{background:var(--ambar);color:var(--azul)}
+footer{background:#0E2638;color:#C9D6DE;padding:48px 0;font-size:14px}
+.foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:center}
+@media (max-width:860px){.grid3,.grid2,.cursos .box{grid-template-columns:1fr}section{padding:64px 0}.cta-final{padding:36px 28px}.fund{flex-direction:column}.nav ul{gap:6px 16px}.nav .btn{display:none}header{position:static}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+<a href="#inicio" aria-label="Início"><svg class="mini" width="96" height="52" viewBox="10 22 236 128" role="img" aria-label="Teia Eficiência" fill="none"><defs><linearGradient id="iaM1" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="145"><stop offset="0" stop-color="#6CC9BE"/><stop offset="1" stop-color="#0B6B66"/></linearGradient><filter id="sM1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5"/></filter></defs><text x="20" y="140" font-family="Fraunces" font-size="150" letter-spacing="-2"  style="font-weight:400;font-variation-settings:'SOFT' 100,'WONK' 0,'opsz' 144"><tspan fill="#12304A" fill-opacity="1">te</tspan><tspan font-style="italic" fill="#3FA69C" style="font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144">ia</tspan></text><circle cx="156" cy="52" r="10.5" fill="#E0A030"/></svg></a>
+<nav aria-label="Principal"><ul><li><a href="#quem">Quem somos</a></li><li><a href="#como">Como trabalhamos</a></li><li><a href="#solucoes">Soluções</a></li><li><a href="#contato">Contato</a></li></ul></nav>
+<a class="btn btn-p" href="#contato">Fale com a gente</a>
+</div></header>
+<main>
+<div class="hero" id="inicio"><div class="wrap">
+<svg class="hero-logo" width="300" height="280" viewBox="-22 -112 356 332" role="img" aria-label="Teia Eficiência" fill="none" stroke-linecap="round"><defs><radialGradient id="gH" gradientUnits="userSpaceOnUse" cx="156" cy="52" r="178"><stop offset="0" stop-color="#fff"/><stop offset="0.45" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="mH"><rect x="-30" y="-130" width="380" height="370" fill="url(#gH)"/></mask><filter id="bH" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.9"/></filter><radialGradient id="hH"><stop offset="0" stop-color="#E0A030" stop-opacity="0.35"/><stop offset="1" stop-color="#E0A030" stop-opacity="0"/></radialGradient></defs><g mask="url(#mH)"><g transform="translate(156 52) scale(1.45) rotate(14) translate(-156 -52)" filter="url(#bH)" opacity="0.14"><path d="M156.0 52.0L94.0 12.0M156.0 52.0L208.0 8.0M156.0 52.0L240.0 82.0M156.0 52.0L60.0 88.0M156.0 52.0L152.0 130.0M6.0 22.0L44.0 -26.0M101.0 -46.0L168.0 -52.0M234.0 -34.0L290.0 -6.0M324.0 44.0L308.0 104.0M260.0 160.0L180.0 180.0M90.0 174.0L16.0 134.0M-16.0 74.0L6.0 22.0M60.0 88.0L6.0 22.0M94.0 12.0L44.0 -26.0M94.0 12.0L101.0 -46.0M208.0 8.0L168.0 -52.0M208.0 8.0L234.0 -34.0M208.0 8.0L290.0 -6.0M240.0 82.0L324.0 44.0M240.0 82.0L308.0 104.0M240.0 82.0L260.0 160.0M152.0 130.0L180.0 180.0M152.0 130.0L90.0 174.0M60.0 88.0L16.0 134.0M60.0 88.0L-16.0 74.0M156.0 52.0L6.0 22.0M156.0 52.0L168.0 -52.0M156.0 52.0L324.0 44.0M156.0 52.0L180.0 180.0M156.0 52.0L-16.0 74.0" stroke="#0B6B66" stroke-width="0.6"/><g fill="#0B6B66"><circle cx="6.0" cy="22.0" r="2.2"/><circle cx="44.0" cy="-26.0" r="2.2"/><circle cx="101.0" cy="-46.0" r="2.2"/><circle cx="168.0" cy="-52.0" r="2.2"/><circle cx="234.0" cy="-34.0" r="2.2"/><circle cx="290.0" cy="-6.0" r="2.2"/><circle cx="324.0" cy="44.0" r="2.2"/><circle cx="308.0" cy="104.0" r="2.2"/><circle cx="260.0" cy="160.0" r="2.2"/><circle cx="180.0" cy="180.0" r="2.2"/><circle cx="90.0" cy="174.0" r="2.2"/><circle cx="16.0" cy="134.0" r="2.2"/><circle cx="-16.0" cy="74.0" r="2.2"/><circle cx="94.0" cy="12.0" r="2.2"/><circle cx="208.0" cy="8.0" r="2.2"/><circle cx="240.0" cy="82.0" r="2.2"/><circle cx="60.0" cy="88.0" r="2.2"/><circle cx="152.0" cy="130.0" r="2.2"/></g></g><path d="M156.0 52.0L94.0 12.0M156.0 52.0L208.0 8.0M156.0 52.0L240.0 82.0M156.0 52.0L60.0 88.0M156.0 52.0L152.0 130.0M6.0 22.0L44.0 -26.0M101.0 -46.0L168.0 -52.0M234.0 -34.0L290.0 -6.0M324.0 44.0L308.0 104.0M260.0 160.0L180.0 180.0M90.0 174.0L16.0 134.0M-16.0 74.0L6.0 22.0M60.0 88.0L6.0 22.0M94.0 12.0L44.0 -26.0M94.0 12.0L101.0 -46.0M208.0 8.0L168.0 -52.0M208.0 8.0L234.0 -34.0M208.0 8.0L290.0 -6.0M240.0 82.0L324.0 44.0M240.0 82.0L308.0 104.0M240.0 82.0L260.0 160.0M152.0 130.0L180.0 180.0M152.0 130.0L90.0 174.0M60.0 88.0L16.0 134.0M60.0 88.0L-16.0 74.0M156.0 52.0L6.0 22.0M156.0 52.0L168.0 -52.0M156.0 52.0L324.0 44.0M156.0 52.0L180.0 180.0M156.0 52.0L-16.0 74.0" stroke="#0B6B66" stroke-width="0.6" opacity="0.26"/><g fill="#0B6B66" opacity="0.4"><circle cx="6.0" cy="22.0" r="2.2"/><circle cx="44.0" cy="-26.0" r="2.2"/><circle cx="101.0" cy="-46.0" r="2.2"/><circle cx="168.0" cy="-52.0" r="2.2"/><circle cx="234.0" cy="-34.0" r="2.2"/><circle cx="290.0" cy="-6.0" r="2.2"/><circle cx="324.0" cy="44.0" r="2.2"/><circle cx="308.0" cy="104.0" r="2.2"/><circle cx="260.0" cy="160.0" r="2.2"/><circle cx="180.0" cy="180.0" r="2.2"/><circle cx="90.0" cy="174.0" r="2.2"/><circle cx="16.0" cy="134.0" r="2.2"/><circle cx="-16.0" cy="74.0" r="2.2"/><circle cx="94.0" cy="12.0" r="2.2"/><circle cx="208.0" cy="8.0" r="2.2"/><circle cx="240.0" cy="82.0" r="2.2"/><circle cx="60.0" cy="88.0" r="2.2"/><circle cx="152.0" cy="130.0" r="2.2"/></g></g><circle cx="156" cy="52" r="34" fill="url(#hH)"/><defs><linearGradient id="iaH" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="145"><stop offset="0" stop-color="#6CC9BE"/><stop offset="1" stop-color="#0B6B66"/></linearGradient><filter id="sH" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5"/></filter></defs><text x="20" y="140" font-family="Fraunces" font-size="150" letter-spacing="-2" transform="translate(3 7)" filter="url(#sH)" opacity="0.28" style="font-weight:400;font-variation-settings:'SOFT' 100,'WONK' 0,'opsz' 144"><tspan fill="#12304A" fill-opacity="0">te</tspan><tspan font-style="italic" fill="#0B4F4B" style="font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144">ia</tspan></text><text x="20" y="140" font-family="Fraunces" font-size="150" letter-spacing="-2"  style="font-weight:400;font-variation-settings:'SOFT' 100,'WONK' 0,'opsz' 144"><tspan fill="#12304A" fill-opacity="1">te</tspan><tspan font-style="italic" fill="url(#iaH)" style="font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144">ia</tspan></text><circle cx="156" cy="52" r="10.5" fill="#E0A030"/></svg>
+<p class="tag">Eficiência</p>
+<h1>Dados que viram <em>decisão</em>. Na saúde e na educação, públicas e privadas.</h1>
+<p class="lead">Apoiamos redes de saúde e educação a decidir com os próprios dados: onde o processo falha, o que priorizar e se a mudança deu resultado.</p>
+<div class="ctas"><a class="btn btn-p" href="#contato">Quero conversar</a><a class="btn btn-s" href="#como">Como trabalhamos</a></div>
+</div></div>
+
+<section id="quem"><div class="wrap">
+<div class="sec-h"><p class="eyebrow">Quem somos</p><h2>Da estratégia à execução.</h2></div>
+<div class="quem-txt">
+<p>A Teia Eficiência une experiência de gestão em saúde e educação, método de melhoria contínua e inteligência artificial para ajudar instituições públicas e privadas a decidir melhor, mais rápido e com segurança.</p>
+<p>A Teia Eficiência nasceu para fechar esse caminho. Não entregamos relatório e vamos embora: ficamos até a mudança acontecer. Juntamos método de melhoria, o conhecimento de quem já executou por dentro e inteligência artificial usada com responsabilidade: <strong>as regras calculam, a IA explica e as pessoas decidem.</strong></p>
+<p class="porque"><span class="pt"></span><span><strong>Por que teia?</strong> Porque uma teia se sustenta quando cada fio segura o outro. É assim que vemos um sistema de saúde ou uma rede de ensino: dados, processos e pessoas ligados. Quando um fio cede, o resto sente. Nosso trabalho é mostrar onde e construir a solução com quem decide.</span></p>
+</div>
+<div class="grid3 dif">
+<div class="card"><h3>Conhecemos a operação</h3><p>Não chegamos com um modelo pronto. Chegamos com as perguntas de quem já viveu a gestão na saúde e na educação, e sabe o que cabe na rotina.</p></div>
+<div class="card"><h3>IA a serviço do gestor</h3><p>O sistema aponta e sugere. Decidir e conduzir a mudança é de quem gere. Melhoramos processos e capacitamos as pessoas que fazem tudo funcionar.</p></div>
+<div class="card"><h3>Do primeiro passo ao resultado</h3><p>Começamos por um problema que importa para a gestão, com prazo e metas combinados. Medimos antes e depois, para que a melhoria seja comprovada, não apenas percebida.</p></div>
+</div>
+<div class="grid2" style="margin-top:24px">
+<div class="card fund"><div class="foto" aria-label="Espaço para foto">TY</div><div><h3>Thais Yoshida, MSc</h3><p class="papel">SAÚDE</p><p>Enfermeira, mestre em Gestão em Saúde pela UFG e especialista em Melhoria pelo IHI/Albert Einstein, em Segurança do Paciente pela Fiocruz e em Gestão em Saúde pelo Einstein. São quase 20 anos à frente de qualidade, segurança do paciente e eficiência operacional em serviços de saúde públicos e privados: hospitais de médio e grande porte, UTIs, clínicas, telemedicina e atenção domiciliar. Implantou protocolos de sepse e de piora clínica, Lean nas emergências, gestão por indicadores e preparação para acreditação ONA 1, 2 e 3. Gerenciou inovação e telemedicina, com desenvolvimento de software e monitoramento remoto de pacientes. Na pandemia, atuou em Goiás e no Amapá, liderou um comitê de enfrentamento à COVID-19 e integrou o comitê de crise da Secretaria de Saúde de Goiás.</p></div></div>
+<div class="card fund"><div class="foto" aria-label="Espaço para foto">PC</div><div><h3>Patrícia Morais Coutinho, MSc</h3><p class="papel">EDUCAÇÃO</p><p>Engenheira da computação, mestre em Desenvolvimento Regional com foco em políticas educacionais e MBA em Gerenciamento de Projetos. São mais de 20 anos em educação e gestão pública, do desenho à execução de políticas em escala. Na Secretaria de Estado da Educação de Goiás, foi superintendente responsável por 1.008 escolas e cerca de 500 mil estudantes, e depois diretora de Política Educacional, à frente de ações de permanência que contribuíram para reduzir a evasão de 16% para 8% entre 2020 e 2024. No Instituto Unibanco, implementou o Jovem de Futuro em 723 escolas. Hoje apoia redes públicas e organizações em outros estados, como Tocantins, Maranhão e São Paulo (esta pela UNESCO), levando dados, indicadores e inteligência artificial para a gestão.</p></div></div>
+</div>
+</div></section>
+
+<section id="como"><div class="wrap">
+<div class="sec-h"><p class="eyebrow">Como trabalhamos</p><h2>Do dado à decisão, em três passos.</h2><p>Sem sistema novo para alimentar e sem promessa mágica. Partimos do que a instituição já tem.</p></div>
+<div class="grid3">
+<div class="card"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0B6B66" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="16" r="3"/></svg><p class="passo">1</p><h3>Organizamos o que já existe</h3><p>Reunimos os dados que a instituição já produz e mostramos, de forma clara, onde está o problema.</p></div>
+<div class="card"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0B6B66" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><p class="passo">2</p><h3>Apontamos e sugerimos</h3><p>A inteligência artificial ajuda a encontrar padrões e sugere o que pode melhorar. Quem decide é o gestor.</p></div>
+<div class="card"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0B6B66" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><p class="passo">3</p><h3>Conferimos o resultado</h3><p>Acompanhamos se a mudança funcionou e capacitamos a equipe para seguir sem depender de nós.</p></div>
+</div>
+<p class="frase"><span class="pt"></span>As regras calculam, a IA explica, as pessoas decidem. Melhoramos processos e capacitamos as pessoas que fazem tudo funcionar.</p>
+</div></section>
+
+<section id="solucoes" style="background:var(--fundo)"><div class="wrap">
+<div class="sec-h"><p class="eyebrow">Soluções</p><h2>Soluções para cada etapa da gestão.</h2><p>Do primeiro diagnóstico à equipe preparada, na saúde e na educação, públicas e privadas.</p></div>
+<div class="grid3 sol">
+<div class="card"><p class="verbo"><span>01</span> Diagnosticar</p><h3>Análise e diagnóstico</h3><p>Escolhemos com a gestão um problema que importa e mostramos onde o processo falha, o que priorizar e se a mudança deu resultado.</p><ul class="links"><li><a href="#contato">Quero um diagnóstico</a></li></ul></div>
+<div class="card"><p class="verbo"><span>02</span> Acompanhar</p><h3>Plataformas Radar</h3><p>Painéis que acompanham os indicadores, apontam o que precisa de atenção e sugerem caminhos. Quem decide é o gestor.</p><ul class="links"><li><a href="#contato">Radar da Saúde <small>demonstração sob agendamento</small></a></li><li><a href="https://patriciamorais.github.io/radar-de-aprendizagem/" target="_blank" rel="noopener">Radar de Aprendizagem</a></li></ul></div>
+<div class="card"><p class="verbo"><span>03</span> Desenvolver</p><h3>Minicursos e mentorias</h3><p>Minicursos práticos para as equipes e mentorias individuais ou em grupo para gestores, nas duas áreas.</p><ul class="links"><li><a href="[LINK MINICURSOS SAÚDE]">Minicursos de saúde</a></li><li><a href="[LINK MINICURSOS EDUCAÇÃO]">Minicursos de educação</a></li><li><a href="#contato">Mentorias</a></li></ul></div>
+</div>
+</div></section>
+
+<section id="contato" style="padding-top:0"><div class="wrap">
+<div class="cta-final"><div><h2>Quer começar por um problema só?</h2><p>Em 90 dias mostramos onde ele está, o que fazer primeiro e se a mudança funcionou.</p></div><a class="btn btn-p" href="mailto:[E-MAIL]">Fale com a gente</a></div>
+</div></section>
+</main>
+<footer><div class="wrap foot"><svg width="120" height="65" viewBox="10 22 236 128" role="img" aria-label="Teia Eficiência" fill="none"><defs><linearGradient id="iaM2" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="145"><stop offset="0" stop-color="#D4F4EF"/><stop offset="1" stop-color="#6CC9BE"/></linearGradient><filter id="sM2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5"/></filter></defs><text x="20" y="140" font-family="Fraunces" font-size="150" letter-spacing="-2"  style="font-weight:400;font-variation-settings:'SOFT' 100,'WONK' 0,'opsz' 144"><tspan fill="#FFFFFF" fill-opacity="1">te</tspan><tspan font-style="italic" fill="#A6E2DA" style="font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144">ia</tspan></text><circle cx="156" cy="52" r="10.5" fill="#E0A030"/></svg><p style="margin:0">Goiânia · GO · atuação em todo o Brasil<br>[E-MAIL] · [WHATSAPP]</p><p style="margin:0">© 2026 Teia Eficiência</p></div></footer>
+</body>
+</html>
