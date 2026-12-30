@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Protocolo NEWS2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="comum.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="dados.js"></script>
+<script src="comum.js"></script>
+</head>
+<body>
+<header></header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <section>
+    <div class="sh"><div><h2>O que se repete?</h2><span class="q">Achados da ronda semanal: onde o cumprimento saiu do padrão</span></div><span class="tag">calculado pelo motor da ronda</span></div>
+    <p class="achado" id="a1"></p>
+    <div class="rolar alto"><table id="tAch"><thead><tr><th>Ronda</th><th>Unidade</th><th>Turno</th><th>Indicador</th><th>Tipo</th><th>Evidência</th><th class="n">Na semana</th><th class="n">Antes</th><th class="n">Hospital</th><th class="n">Rondas seguidas</th><th>Decisão</th></tr></thead><tbody></tbody></table></div>
+    <p class="nota">Na semana, antes e hospital: % em conformidade. Crônico: aparece em 2 rondas seguidas ou mais. Evidência “amostra pequena” não vira conclusão.</p>
+  </section>
+  <section>
+    <div class="sh"><div><h2>As decisões funcionam?</h2><span class="q">O que foi decidido, a situação e a falha antes e depois</span></div><span class="tag">decisões de exemplo</span></div>
+    <p class="achado" id="a2"></p>
+    <div class="row r21">
+      <div class="ch"><h3>Falha antes e depois da decisão</h3><p>% de falha no local da decisão e no resto do hospital</p><div class="cv"><canvas id="cEfeito" role="img" aria-label="Falha antes e depois da decisão"></canvas></div></div>
+      <div class="ch"><h3>Como ler</h3><p>&nbsp;</p><ul class="lista"><li>Decisão que funciona: a falha cai no local, e cai mais que no resto do hospital.</li><li>É comparação no tempo, não prova de causa.</li><li>Sem efeito: rever a ação, não repetir a mesma.</li></ul></div>
+    </div>
+    <div style="height:18px"></div>
+    <div class="rolar"><table id="tDec"><thead><tr><th>Decisão</th><th>Local</th><th>Ação</th><th>Responsável</th><th>Prazo</th><th>Situação</th><th class="n">Falha no local</th><th class="n">Resto do hospital</th><th>Efeito</th><th>Próximo passo</th></tr></thead><tbody></tbody></table></div>
+    <p class="nota">Decisões de exemplo, criadas para testar o motor. Este bloco mostra todas as decisões, com efeito medido até 29/11: o filtro de período não se aplica a ele.</p>
+  </section>
+  <section>
+    <div class="sh"><div><h2>O que fazer</h2><span class="q">Ação de gestão, quem age, prazo e indicador para acompanhar</span></div><span class="tag">regra fixa · pessoas decidem</span></div>
+    <div id="fazer"></div>
+  </section>
+</main>
+<footer></footer>
+<script>
+const AC = DADOS.achados.map(x => ({...x, d: diaDe(x.ronda), ruim: x.tipo !== 'melhora'})), DE = DADOS.decisoes, p100 = v => v == null ? '–' : pct(100 * v);
+pagina({n: 8, titulo: 'Ronda e decisões', usa: ['un'], fonte: 'Fonte: motor da ronda, calculado sobre a base simulada; decisões de exemplo', ajuda: {
+  cEfeito: ['Para cada decisão já iniciada, o % de falha antes e depois, no local e no resto do hospital.', 'Compare a mudança no local com a do resto do hospital.', 'Decisão ainda não iniciada não aparece no gráfico, só na tabela.']},
+render() {
+  const per = AC.filter(x => x.d >= F.de && x.d <= F.ate), ult = per.length ? Math.max(...per.map(x => x.d)) : null, a = per.filter(x => F.un == null || x.unidade === UN[F.un]), u = a.filter(x => x.d === ult && x.ruim), cr = u.filter(x => x.persistencia_rondas >= 2);
+  const de = DE.filter(x => F.un == null || x.unidade === UN[F.un]), at = conta(de, x => x.atrasada), ini = de.filter(x => x.pct_falha_depois != null), me = conta(de, x => x.status_efeito.startsWith('melhora')), ni = conta(de, x => !x.data_inicio);
+  $('kpis').innerHTML = kpi('Achados da última ronda', ult == null ? '–' : fmt(u.length), ult == null ? 'sem ronda no período' : 'ronda de ' + br(iso(ult))) + kpi('Crônicos', ult == null ? '–' : fmt(cr.length), '2 rondas seguidas ou mais', 'at') + kpi('Crônicos sem decisão', ult == null ? '–' : fmt(conta(cr, x => !x.tem_decisao)), 'pauta da reunião', 'crit') +
+    kpi('Decisões registradas', fmt(de.length), 'todas, até 29/11') + kpi('Decisões atrasadas', fmt(at), ni ? `${fmt(ni)} sem início` : 'todas iniciadas', 'at') + kpi('Com melhora medida', fmt(me), `de ${fmt(ini.length)} já iniciadas`);
+  const mx = u.length ? melhorPior(u.map(x => ({...x, v: x.persistencia_rondas})), true) : null;
+  $('a1').textContent = ult == null ? 'Nenhuma ronda neste período.' : !u.length ? `A ronda de ${br(iso(ult))} não teve achado de piora nesta unidade.` : `Ronda de ${br(iso(ult))}: ${fmt(u.length)} ${u.length > 1 ? 'achados' : 'achado'}.` + (mx.v >= 2 ? ` O mais persistente é ${mx.rotulo} em ${mx.unidade}, turno da ${mx.turno.toLowerCase()}, há ${mx.v} rondas seguidas.` : ' Nenhum se repete da ronda anterior.') + (ult != null && SEMS.some(x => x.i + 6 === ult && !x.ok) ? ' Atenção: essa semana está com a carga incompleta; não tire conclusão nova dela.' : '');
+  $('tAch').tBodies[0].innerHTML = [...a].sort((x, y) => y.d - x.d || y.prioridade - x.prioridade).map(x => { const c = x.ruim && x.persistencia_rondas >= 2; return `<tr><td>${br(x.ronda)}</td><td>${x.unidade}</td><td>${x.turno}</td><td>${x.rotulo}</td><td><span class="flag ${x.ruim ? 's' : ''}">${x.ruim ? 'piora' : 'melhora'}</span></td><td>${x.selo}</td><td class="n">${p100(x.pct_conforme_semana)}</td><td class="n">${p100(x.pct_conforme_base)}</td><td class="n">${p100(x.pct_conforme_hospital)}</td><td class="n">${x.persistencia_rondas}</td><td>${x.tem_decisao ? '<span class="flag">com decisão</span>' : c ? '<span class="flag r">crônico sem decisão</span>' : '–'}</td></tr>`; }).join('') || '<tr><td colspan="11" class="ctx">Nenhum achado neste filtro.</td></tr>';
+  $('a2').textContent = !de.length ? 'Nenhuma decisão registrada para esta unidade.' : `${fmt(de.length)} ${de.length > 1 ? 'decisões registradas' : 'decisão registrada'}, ${fmt(at)} com atraso. ` + (!ini.length ? 'Nenhuma foi iniciada.' : me ? `${fmt(me)} com melhora medida.` : 'Entre as já iniciadas, nenhuma mostrou melhora até agora: rever a ação com o responsável.');
+  const rot = x => `${x.id} · ${x.unidade}`, sr = [['Local, antes', C.ambar1, 'pct_falha_antes'], ['Local, depois', C.amber, 'pct_falha_depois'], ['Resto do hospital, antes', C.light, 'pct_falha_controle_antes'], ['Resto do hospital, depois', C.gray, 'pct_falha_controle_depois']];
+  desenha('cEfeito', {type: 'bar', data: {labels: ini.map(rot), datasets: sr.map(([label, backgroundColor, k]) => ({label, backgroundColor, data: ini.map(x => 100 * x[k]), borderRadius: 3, maxBarThickness: 44}))}, options: {plugins: {legend: {position: 'bottom'}, tooltip: {callbacks: {label: c => c.dataset.label + ': ' + pct(c.raw)}}}, scales: {y: eixo({beginAtZero: true, ticks: {callback: v => v + '%'}}), x: semGrade}}});
+  $('tDec').tBodies[0].innerHTML = de.map(x => `<tr><td class="nw">${x.id}</td><td>${x.unidade} · ${x.turno.toLowerCase()}</td><td>${x.acao}</td><td>${x.responsavel}</td><td class="nw">${br(x.prazo)}</td><td>${x.situacao}${x.atrasada ? ' <span class="flag r">atrasada</span>' : ''}</td><td class="n nw">${pp(x.variacao_falha_pp)}</td><td class="n nw">${pp(x.variacao_falha_hospital_pp)}</td><td>${x.status_efeito}</td><td>${x.proximo_passo}</td></tr>`).join('') || '<tr><td colspan="10" class="ctx">Nenhuma decisão para esta unidade.</td></tr>';
+  $('fazer').innerHTML = fazer([
+    ['Achado crônico pede mudança de processo, não reação pontual. Se estiver sem decisão, entra na pauta.', 'Coordenações · reunião semanal'],
+    ['Decisão atrasada ou não iniciada: cobrar o início ou rever a decisão com o responsável.', 'Qualidade · reunião semanal'],
+    ['Decisão sem efeito medido: trocar a ação em vez de repetir a mesma.', 'Responsável da decisão · próxima ronda']], 'Recomendações de gestão. Não substituem o julgamento clínico.');
+}});
+</script>
+</body>
+</html>

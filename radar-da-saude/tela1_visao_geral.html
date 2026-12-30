@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Radar da Saúde</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="comum.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="dados.js"></script>
+<script src="comum.js"></script>
+</head>
+<body>
+<header></header>
+<main class="ex t1">
+  <div class="ex4" id="k"></div>
+  <div class="ex2">
+    <section><h2>Caminho dos casos</h2><div class="cam" id="cam"></div><p class="leg" id="camLeg"></p></section>
+    <section><h2>Mapa da adesão</h2><div class="rolar"><table class="mapa" id="mapa"><thead></thead><tbody></tbody></table></div><p class="leg"><span class="q1"></span>na meta de exemplo <span class="q2"></span>até 15 pontos abaixo <span class="q3"></span>mais de 15 pontos abaixo</p></section>
+  </div>
+  <div class="ex2">
+    <section class="ch"><h2>Evolução semanal</h2><div class="cv" data-r="evol" style="height:290px"><canvas id="cEv" role="img" aria-label="Adesão ao protocolo por semana completa"></canvas></div></section>
+    <section><h2>Mudança por unidade</h2><div class="rolar"><table id="tMud"><thead><tr><th>Unidade</th><th class="n">Agora</th><th class="n">Antes</th><th>Mudou de verdade?</th></tr></thead><tbody></tbody></table></div><p class="leg" id="mudLeg"></p></section>
+  </div>
+  <section><h2>Prioridades</h2><div class="rolar"><table id="tPri"><thead><tr><th>Unidade</th><th>Turno</th><th class="n">Casos incompletos</th><th class="n">% do total</th><th class="n">Adesão</th><th>Etapa que mais falha</th></tr></thead><tbody></tbody></table></div><p class="leg" id="priLeg"></p></section>
+  <section><h2>Ações sugeridas</h2><div id="fazer"></div></section>
+  <p class="nota" id="nota"></p>
+</main>
+<footer></footer>
+<button type="button" class="rd-ab" id="rdAb" aria-expanded="false" aria-controls="rd">Ronda</button>
+<aside class="rd" id="rd" aria-label="Ronda" hidden></aside>
+<script>
+const NOTU = ['de manhã', 'à tarde', 'à noite'], FALTA = ['', 'não acionados', 'com resposta fora do prazo', 'sem conduta registrada', 'com reavaliação vencida'];
+// ação de gestão por etapa e quem responde (mesmos responsáveis dos sinalizadores)
+const AGIR = ['', ['Reforçar com a equipe quando acionar o código', 'Coordenação de enfermagem'], ['Revisar a escala e a cobertura médica do turno', 'Coordenação médica'], ['Cobrar o registro da conduta ao fim do atendimento', 'Coordenação médica'], ['Rever a rotina de reavaliação do turno', 'Enfermagem da unidade']];
+const ETIND = {acionamento: 1, resposta: 2, conduta: 3, reavaliacao: 4};
+pagina({n: 1, titulo: 'Cumprimento do protocolo', render() {
+  const rs = filtra(), h = hospital(), c = cadeia(rs), H = cadeia(h), p = perdas(rs), tot = c[0] - c[4], rec = recortado(), mx = Math.max(...p), k = p.indexOf(mx), M = META[0].v;
+  $('k').innerHTML = `<div data-r="ind:0">Adesão ao protocolo<b>${pct(taxa(c[4], c[0]), 0)}</b><span>${rec ? `Hospital ${pct(taxa(H[4], H[0]), 0)} · meta de exemplo ${pct(M, 0)}` : `Meta de exemplo ${pct(M, 0)}`}</span></div>` +
+    `<div class="e4" data-r="cod">Casos completos<b>${fmt(c[4])}</b><span>de ${fmt(c[0])} que exigiam código</span></div>` +
+    `<div class="e3" data-r="cobrar">Casos incompletos<b>${fmt(tot)}</b><span>pararam em alguma etapa</span></div>` +
+    `<div class="e2" data-r="etapa:${k || 2}">Etapa que mais falha<b>${mx ? ETAPAS[k] : '–'}</b><span>${mx ? `${fmt(mx)} casos, ${pct(taxa(mx, tot), 0)} dos incompletos` : 'nenhum caso incompleto'}</span></div>`;
+
+  $('cam').innerHTML = c[0] ? PASSOS.map(([nome], i) => `<div class="li" data-r="${i ? 'etapa:' + i : 'cod'}"><span>${nome}<small class="${i && p[i] === mx && mx ? 'm' : ''}">${i ? `${fmt(p[i])} ${FALTA[i]}` : 'ponto de partida'}</small></span><span><i style="width:${100 * c[i] / c[0]}%"></i></span><b>${fmt(c[i])}<small>${pct(taxa(c[i], c[0]), 0)}</small></b></div>`).join('') : '<p class="nota">Nenhum caso exigiu código neste filtro.</p>';
+  $('camLeg').textContent = `Cada caso conta uma vez, na primeira etapa em que parou.${rec && H[0] ? ` No hospital, ${pct(taxa(H[4], H[0]), 0)} chegam ao fim.` : ''}`;
+
+  $('mapa').tHead.innerHTML = `<tr><th>Unidade</th>${TURNOS.map((t, i) => `<th data-r="tu:${i}">${t}</th>`).join('')}</tr>`;
+  $('mapa').tBodies[0].innerHTML = UN.map((nome, u) => ({nome, u, v: taxa(...compl(h.filter(r => r.un === u)))})).sort((a, b) => (b.v ?? -1) - (a.v ?? -1)).map(({nome, u}) => `<tr><td data-r="un:${u}">${nome}</td>${TURNOS.map((_, t) => { const [x, n] = compl(h.filter(r => r.un === u && r.tu === t)), v = taxa(x, n);
+    return `<td class="${n < NMIN ? '' : v >= M ? 'q1' : M - v <= 15 ? 'q2' : 'q3'}${rec && (F.un == null || F.un === u) && (F.tu == null || F.tu === t) ? ' esc' : ''}" data-r="loc:${u}:${t}:0"><b>${n < NMIN ? '–' : pct(v, 0)}</b><small>${n < NMIN ? 'poucos casos' : `${fmt(x)} de ${fmt(n)}`}</small></td>`; }).join('')}</tr>`).join('');
+
+  const S = semanas().filter(s => s[2]), serie = a => S.map(([i, f]) => { const [x, n] = compl(a.filter(r => r.dia >= i && r.dia <= f)); return n < NMIN ? null : taxa(x, n); });
+  desenha('cEv', {type: 'line', plugins: [rotulos], data: {labels: S.map(s => br(iso(s[0]))), datasets: [
+      {label: rec ? nomeRecorte() : 'Adesão', data: serie(rs), borderColor: C.navy, backgroundColor: C.navy, borderWidth: 3, pointRadius: 5, tension: .2, spanGaps: true},
+      ...(rec ? [{label: 'Hospital', data: serie(h), borderColor: '#7F9BB0', backgroundColor: '#7F9BB0', borderWidth: 2, pointRadius: 0, tension: .2}] : []),
+      {label: 'Meta de exemplo', data: S.map(() => M), borderColor: '#C98612', backgroundColor: '#C98612', borderDash: [6, 5], borderWidth: 2, pointRadius: 0}]},
+    options: {layout: {padding: {left: 14, right: 18}}, plugins: {legend: {position: 'top', align: 'end'}, tooltip: {callbacks: {label: x => `${x.dataset.label}: ${pct(x.raw)}`}}}, scales: {y: {display: false, suggestedMin: 25, suggestedMax: 75}, x: semGrade}}});
+
+  const ROT = {'Piorou': ['Sim, piorou', 'p'], 'Melhorou': ['Sim, melhorou', 'v'], 'Sem mudança clara': ['Não', '']}, md = [null, ...UN.keys()].map(u => ({u, ...mudou(compl, u, F.tu, false)}));
+  $('tMud').tBodies[0].innerHTML = md.map(x => { const [t, cl] = x.st === 'Sem mudança clara' && Math.abs(x.dif) >= 5 ? ['Não dá para afirmar', ''] : ROT[x.st] || ['Poucos casos', '']; return `<tr class="${x.u != null && x.u === F.un ? 'sel' : ''}"${x.u == null ? ' style="font-weight:600"' : ` data-r="un:${x.u}"`}><td>${x.u == null ? 'Hospital' : UN[x.u]}</td><td class="n">${pct(x.atual, 0)}</td><td class="n">${pct(x.antes, 0)}</td><td><span class="st ${cl}">${t}</span></td></tr>`; }).join('');
+  $('mudLeg').textContent = md[0].sem == null ? 'O período não tem 5 semanas completas para comparar.' : `Agora: ${dias7(md[0].sem)}, última semana completa. Antes: as 4 anteriores. Mudança só conta com 5 pontos ou mais e sinal estatístico.`;
+
+  const pr = pares(rs).map(({u, t}) => { const a = rs.filter(r => r.un === u && r.tu === t), [x, n] = compl(a), q = perdas(a); return {u, t, x, n, perd: n - x, q, k: q.indexOf(Math.max(...q))}; }).filter(x => x.perd).sort((a, b) => b.perd - a.perd), top = pr.slice(0, 5);
+  $('tPri').tBodies[0].innerHTML = top.map(x => `<tr data-r="loc:${x.u}:${x.t}:0"><td>${UN[x.u]}</td><td>${TURNOS[x.t]}</td><td class="n"><b>${fmt(x.perd)}</b></td><td class="n">${pct(taxa(x.perd, tot), 0)}</td><td class="n">${x.n < NMIN ? '–' : pct(taxa(x.x, x.n), 0)}</td><td>${PERDA[x.k]} (${fmt(x.q[x.k])})</td></tr>`).join('') || '<tr><td colspan="6">Nenhum caso incompleto neste filtro.</td></tr>';
+  $('priLeg').textContent = pr.length > 5 ? `As 5 primeiras de ${pr.length} combinações de unidade e turno reúnem ${pct(taxa(top.reduce((s, x) => s + x.perd, 0), tot), 0)} dos casos incompletos. Clique em uma linha para filtrar.` : 'Ordem: mais casos incompletos primeiro.';
+
+  // ações por regra, conforme o filtro: os dois recortes com mais casos incompletos e um acompanhamento
+  const reg = pr.filter(x => x.n >= NMIN), a1 = reg[0], a2 = a1 && (reg.find(x => x.u !== a1.u) || reg.find(x => x.t !== a1.t)), ac = [];
+  [a1, a2].filter(Boolean).forEach(x => { const d = DADOS.decisoes.find(d => d.unidade === UN[x.u] && (!d.turno || d.turno === TURNOS[x.t]) && ETIND[d.indicador] === x.k && d.situacao !== 'concluída'), onde = `${UN[x.u]}, ${NOTU[x.t]}: ${fmt(x.perd)} de ${fmt(x.n)} casos ficaram incompletos, ${fmt(x.q[x.k])} por ${['', 'falta de acionamento', 'resposta fora do prazo', 'falta de registro da conduta', 'reavaliação vencida'][x.k]}.`;
+    ac.push(d ? [`${d.data_inicio ? 'Acompanhar' : 'Cobrar o início d'}${d.data_inicio ? ' a' : 'a'} ação já decidida`, `${onde} Ação: ${CURTO[d.id] || d.acao}.`, `${d.responsavel} · ${d.atrasada ? 'venceu' : 'vence'} em ${br(d.prazo)}`] : [AGIR[x.k][0], onde, `${AGIR[x.k][1]} · prazo sugerido: 30 dias`]); });
+  const pi = md.filter(x => x.st === 'Piorou' && x.u != null && (F.un == null || x.u === F.un)).sort((a, b) => a.dif - b.dif)[0], fv = taxa(c[4], c[0]);
+  if (pi) ac.push(['Investigar a queda recente', `${UN[pi.u]}: a adesão caiu de ${pct(pi.antes, 0)} para ${pct(pi.atual, 0)} na última semana completa.`, 'Coordenação da unidade · próxima ronda']);
+  else if (F.un != null && UN[F.un] !== META[0].nome && c[0] >= NMIN && fv < M) ac.push([`Comparar a rotina com a da ${META[0].nome}`, `${UN[F.un]} está em ${pct(fv, 0)}; a unidade de referência chega a ${pct(M, 0)}.`, 'Coordenações das duas unidades · próxima reunião']);
+  else ac.push(['Definir a meta oficial', `Os ${pct(M, 0)} usados aqui são um exemplo: o resultado da melhor unidade.`, 'Qualidade e diretoria · próxima reunião']);
+  $('fazer').innerHTML = fazer(ac.map(([t, x, q]) => [`<b>${t}</b>${x}`, q]), 'Sugestões de gestão, calculadas por regra conforme o filtro. Quem decide é o gestor. Não substituem o julgamento clínico.');
+
+  const m = med(rs);
+  $('nota').textContent = `Adesão olha só os casos que exigiam código e conta quem cumpriu todas as etapas. É diferente da não conformidade, que olha todas as avaliações: ${pct(m.pNc, 0)} das ${fmt(m.n)} tiveram alguma falha, contando reavaliação e registro de pacientes de risco baixo.`;
+  if (window.rondaAtualiza) rondaAtualiza();
+}});
+</script>
+<script src="ronda.js"></script>
+</body>
+</html>

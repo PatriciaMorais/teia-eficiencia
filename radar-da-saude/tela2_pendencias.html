@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Protocolo NEWS2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="comum.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="dados.js"></script>
+<script src="comum.js"></script>
+</head>
+<body>
+<header></header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <section>
+    <div class="sh"><div><h2>Com quem estão as pendências?</h2><span class="q">Volume, demora e o que ficou sem ação de gestão, por responsável</span></div><span class="tag">gravidade definida por regra</span></div>
+    <p class="achado" id="a1"></p>
+    <div class="row">
+      <div class="ch"><h3>Falhas sinalizadas, por quem age</h3><p>Uma avaliação pode ter mais de uma falha · clique para filtrar</p><div class="cv"><canvas id="cQuem" role="img" aria-label="Falhas sinalizadas, por quem age"></canvas></div></div>
+      <div class="ch"><h3>Horas até a ação, por gravidade</h3><p>Mediana entre a avaliação e a ação de gestão registrada</p><div class="cv"><canvas id="cHoras" role="img" aria-label="Horas até a ação, por gravidade"></canvas></div></div>
+      <div class="ch"><h3>Sem ação de gestão, por quem age</h3><p>% das avaliações com pendência de cada responsável</p><div class="cv"><canvas id="cSemA" role="img" aria-label="Sem ação de gestão, por quem age"></canvas></div></div>
+    </div>
+  </section>
+  <section>
+    <div class="sh"><div><h2>Em aberto</h2><span class="q">Pendências sem ação de gestão: críticas primeiro, mais antigas no topo</span></div><span class="tag">retrospectivo · só código do paciente</span></div>
+    <p class="achado" id="a2"></p>
+    <div class="rolar alto"><table id="tPend"><thead><tr><th>Gravidade</th><th>Falha</th><th>Quem age</th><th>Unidade</th><th>Leito</th><th>Paciente</th><th>Avaliação</th><th class="n">NEWS2</th><th>Risco</th><th class="n">Horas sem ação</th></tr></thead><tbody></tbody></table></div>
+    <p class="nota" id="nPend"></p>
+  </section>
+  <section>
+    <div class="sh"><div><h2>O que fazer</h2><span class="q">Ação de gestão, quem age, prazo e indicador para acompanhar</span></div><span class="tag">regra fixa · pessoas decidem</span></div>
+    <div id="fazer"></div>
+  </section>
+</main>
+<footer></footer>
+<script>
+pagina({n: 2, titulo: 'Problemas críticos e pendências', usa: ['un', 'tu', 'dono'], ajuda: {
+  cQuem: ['Quantas falhas cada responsável tem para tratar.', 'As cores separam a gravidade. Barra maior é mais volume de trabalho, não pior desempenho.', 'Quem age é definido pelo tipo de falha.'],
+  cHoras: ['Tempo entre a avaliação com falha e o registro da ação de gestão.', 'Metade dos casos levou menos que esse tempo e metade levou mais.', 'Só entram os casos que já têm ação registrada.'],
+  cSemA: ['Parte das avaliações com pendência que ainda não teve ação registrada.', 'Quanto maior a barra, mais casos parados.', 'Ainda não há prazo oficial para registrar a ação.']},
+render() {
+  const base = filtra(), meus = SIN.map((s, k) => k).filter(k => F.dono == null || SIN[k].quem === DONOS[F.dono]);
+  const mask = meus.reduce((a, k) => a | SIN[k].bit, 0), rs = base.filter(r => r.sin & mask);
+  const grav = r => r.sin & mask & 1 ? 0 : r.sin & mask & 6 ? 1 : 2, ng = [0, 1, 2].map(g => conta(rs, r => grav(r) === g));
+  const sem = conta(rs, r => !r.acao), horas = a => mediana(a.map(r => r.acao ? r.hacao : null));
+  $('kpis').innerHTML = kpi('Crítica · avaliações', fmt(ng[0]), 'código não acionado', 'crit') + kpi('Alta · avaliações', fmt(ng[1]), 'resposta ou reavaliação', 'at') + kpi('Média · avaliações', fmt(ng[2]), 'registro ou conduta') +
+    kpi('Sem ação de gestão', fmt(sem), `de ${fmt(rs.length)} com pendência`) + kpi('% sem ação de gestão', pct(taxa(sem, rs.length)), 'meta: a definir') + kpi('Horas até a ação', fmt(horas(rs), 1), 'mediana · meta: a definir');
+  const d = DONOS.map((n, i) => ({n, i, ks: meus.filter(k => SIN[k].quem === n)})).filter(x => x.ks.length).map(x => ({...x, rs: base.filter(r => x.ks.some(k => tem(r, k))), g: GRAV.map(g => x.ks.filter(k => SIN[k].grav === g).reduce((s, k) => s + conta(base, r => tem(r, k)), 0))}));
+  const tot = d.reduce((s, x) => s + x.g[0] + x.g[1] + x.g[2], 0), mx = melhorPior(d.map(x => ({...x, v: x.g[0] + x.g[1] + x.g[2]})), true);
+  $('a1').textContent = !tot ? 'Nenhuma pendência neste filtro.' : `${mx.n}: ${pct(taxa(mx.v, tot), 0)} das ${fmt(tot)} falhas sinalizadas. ${pct(taxa(sem, rs.length))} das avaliações com pendência ainda não têm ação de gestão.`;
+  pilha('cQuem', d.map(x => x.n), GRAV.map((g, i) => ({label: g, cor: CG[g], data: d.map(x => x.g[i])})).filter(x => x.data.some(Boolean)), {onPick: i => { F.dono = F.dono === d[i].i ? null : d[i].i; atualiza(); }});
+  const hg = [0, 1, 2].map(g => ({label: GRAV[g], v: horas(rs.filter(r => grav(r) === g)), n: conta(rs, r => grav(r) === g && r.acao)})).filter(x => x.n);
+  barras('cHoras', hg, {f: v => fmt(v, 1) + ' h', cores: hg.map(x => CG[x.label])});
+  barras('cSemA', d.map(x => ({label: x.n, k: x.i, v: taxa(conta(x.rs, r => !r.acao), x.rs.length), n: x.rs.length})), {cores: d.map(() => C.navy), onPick: k => { F.dono = F.dono === k ? null : k; atualiza(); }});
+  const ab = rs.filter(r => !r.acao).flatMap(r => meus.filter(k => tem(r, k)).map(k => ({r, k}))).sort((a, b) => GRAV.indexOf(SIN[a.k].grav) - GRAV.indexOf(SIN[b.k].grav) || a.r.min - b.r.min), nc = ab.filter(x => x.k === 0).length;
+  $('a2').textContent = ab.length ? `${fmt(ab.length)} falhas em aberto em ${fmt(sem)} avaliações${nc ? `, ${fmt(nc)} delas críticas` : ''}. A primeira da lista espera há ${fmt((DADOS.ateMin - ab[0].r.min) / 1440)} dias.` : 'Nada em aberto neste filtro.';
+  $('tPend').tBodies[0].innerHTML = ab.slice(0, 100).map(({r, k}) => { const s = SIN[k]; return `<tr><td><span class="flag ${k === 0 ? 'r' : s.grav === 'Alta' ? 's' : ''}">${s.grav}</span></td><td>${s.nome}</td><td>${s.quem}</td><td>${UN[r.un]}</td><td class="nw">${r.leito}</td><td>${DADOS.inter[r.pac][0]}</td><td class="nw">${quando(r.min)}</td><td class="n">${r.score}${r.falta ? '*' : ''}</td><td>${RISCOS[r.risco]}</td><td class="n">${fmt((DADOS.ateMin - r.min) / 60)}</td></tr>`; }).join('');
+  $('nPend').textContent = `Mostrando ${fmt(Math.min(100, ab.length))} de ${fmt(ab.length)}. Horas contadas até o último dado (${DADOS.ate}). * Registro com sinal vital em branco: o escore pode estar subestimado.`;
+  const A = med(AV), enf = A.s[2] + A.s[3], tt = A.s.reduce((a, b) => a + b, 0);
+  $('fazer').innerHTML = fazer([
+    [`Tratar as ${fmt(A.critSem)} críticas ainda sem ação (de ${fmt(A.s[0])} códigos não acionados), das mais antigas para as mais recentes, e registrar a ação.`, 'Coord. de enfermagem · semanal · críticas sem ação'],
+    [`A enfermagem da unidade recebe ${pct(taxa(enf, tt), 0)} das falhas (${fmt(enf)} de ${fmt(tt)}): conferir esta lista na passagem de plantão.`, 'Enfermagem da unidade · cada plantão · reavaliações vencidas'],
+    [`Fixar prazo para registrar a ação de gestão: hoje ${pct(A.pSem)} das avaliações com pendência estão sem ação e a mediana até agir é de ${fmt(A.horas, 1)} h.`, 'Qualidade · 30 dias · % sem ação e horas até a ação']]);
+}});
+</script>
+</body>
+</html>

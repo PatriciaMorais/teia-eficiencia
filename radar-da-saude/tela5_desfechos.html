@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Protocolo NEWS2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="comum.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="dados.js"></script>
+<script src="comum.js"></script>
+</head>
+<body>
+<header></header>
+<main>
+  <div class="kpis c5" id="kpis"></div>
+  <section>
+    <div class="sh"><div><h2>A falha do protocolo veio antes do desfecho grave?</h2><span class="q">Desfecho grave: transferência para UTI ou óbito</span></div><span class="tag">retrospectivo</span></div>
+    <p class="achado" id="a1"></p>
+    <div class="row">
+      <div class="ch"><h3>Desfechos graves, por unidade</h3><p>Internações com e sem falha antes · clique para filtrar</p><div class="cv"><canvas id="cGrave" role="img" aria-label="Desfechos graves, por unidade"></canvas></div></div>
+      <div class="ch"><h3>Internações com falha no protocolo</h3><p>% com código não acionado ou resposta fora da meta</p><div class="cv"><canvas id="cComp" role="img" aria-label="Internações com falha no protocolo"></canvas></div></div>
+      <div class="ch"><h3>Como ler esta tela</h3><p>&nbsp;</p><ul class="lista"><li>Falha antes: código não acionado ou resposta fora da meta durante a internação.</li><li>Mostra que as duas coisas aconteceram juntas. Não prova que a falha causou o desfecho: quem fica mais grave também tem mais códigos e mais chance de falha.</li><li>São poucos casos por unidade. Use para escolher o que analisar, não para comparar unidades.</li><li>A análise de cada caso segue o fluxo do Núcleo de Segurança do Paciente, sem avaliar conduta individual.</li></ul></div>
+    </div>
+  </section>
+  <section>
+    <div class="sh"><div><h2>Casos para análise</h2><span class="q">Desfechos graves do filtro, com falha antes primeiro</span></div><span class="tag">quem age: Núcleo de Segurança do Paciente</span></div>
+    <div class="rolar"><table id="tGrave"><thead><tr><th>Paciente</th><th>Unidade</th><th>Desfecho</th><th class="n">Maior NEWS2</th><th class="n">Códigos exigidos</th><th class="n">Não acionados</th><th class="n">Fora da meta</th><th>Falha antes</th></tr></thead><tbody></tbody></table></div>
+    <p class="nota">Contagens de toda a internação. O período filtra as internações com avaliação dentro dele: uma internação pode aparecer em dois períodos.</p>
+  </section>
+  <section>
+    <div class="sh"><div><h2>O que fazer</h2><span class="q">Ação de gestão, quem age, prazo e indicador para acompanhar</span></div><span class="tag">regra fixa · pessoas decidem</span></div>
+    <div id="fazer"></div>
+  </section>
+</main>
+<footer></footer>
+<script>
+const I = DADOS.inter.map(([id, un, des, max, esp, nao, fora, sin], k) => ({k, id, un, des, max, esp, nao, fora, sin, grave: des === 'Óbito' || des === 'Transferido para UTI', falha: nao + fora > 0}));
+pagina({n: 5, titulo: 'Desfechos e aprendizado', usa: ['un'], ajuda: {
+  cGrave: ['Quantas internações terminaram em UTI ou óbito, separando as que tiveram falha do protocolo antes.', 'Vermelho: houve falha antes. Cinza: não houve.', 'Números pequenos: cada caso pesa muito.'],
+  cComp: ['Parte das internações com falha, entre as que terminaram em alta e as que tiveram desfecho grave.', 'A distância entre as barras mostra o quanto a falha aparece mais nos casos graves.', 'É associação, não causa.']},
+render() {
+  const P = new Set(filtra({un: null}).map(r => r.pac)), it = I.filter(x => P.has(x.k) && (F.un == null || x.un === F.un)), g = it.filter(x => x.grave), al = it.filter(x => x.des === 'Alta');
+  const uti = conta(g, x => x.des !== 'Óbito'), gf = conta(g, x => x.sin), pf = a => taxa(conta(a, x => x.falha), a.length);
+  $('kpis').innerHTML = kpi('Internações', fmt(it.length), 'com paciente avaliado') + kpi('Transferências para UTI', fmt(uti), pct(taxa(uti, it.length)) + ' das internações') + kpi('Óbitos', fmt(g.length - uti), pct(taxa(g.length - uti, it.length)) + ' das internações', 'crit') +
+    kpi('Graves com falha antes', fmt(gf), `de ${fmt(g.length)} desfechos graves`, 'crit') + kpi('% graves com falha antes', pct(taxa(gf, g.length)), g.length < NMIN ? 'amostra pequena' : 'sem meta: análise de caso', 'crit');
+  $('a1').textContent = !g.length ? 'Nenhum desfecho grave neste filtro.' : `${fmt(gf)} de ${fmt(g.length)} desfechos graves tiveram falha do protocolo antes.` + (al.length ? ` Entre as altas, ${pct(pf(al))} tiveram alguma falha.` : '') + (g.length < NMIN ? ' Amostra pequena: não comparar.' : '');
+  const un = UN.map((n, k) => ({n, k, a: g.filter(x => x.un === k)})).filter(x => x.a.length);
+  pilha('cGrave', un.map(x => x.n), [{label: 'Com falha antes', cor: C.red, data: un.map(x => conta(x.a, y => y.sin))}, {label: 'Sem falha antes', cor: C.gray, data: un.map(x => conta(x.a, y => !y.sin))}], {onPick: i => escolheUn(un[i].k)});
+  barras('cComp', [{label: 'Desfecho grave', v: pf(g), n: g.length}, {label: 'Alta', v: pf(al), n: al.length}], {max: 100, cores: [C.red, C.gray]});
+  $('tGrave').tBodies[0].innerHTML = [...g].sort((a, b) => b.sin - a.sin || b.nao - a.nao || b.fora - a.fora).map(x => `<tr><td>${x.id}</td><td>${UN[x.un]}</td><td>${x.des}</td><td class="n">${x.max}</td><td class="n">${x.esp}</td><td class="n">${x.nao}</td><td class="n">${x.fora}</td><td><span class="flag ${x.sin ? 'r' : ''}">${x.sin ? 'com falha antes' : 'sem falha antes'}</span></td></tr>`).join('') || '<tr><td colspan="8" class="ctx">Nenhum caso neste filtro.</td></tr>';
+  const G = I.filter(x => x.grave), AL = I.filter(x => x.des === 'Alta'), GF = conta(G, x => x.sin), u = UN.map((n, k) => { const a = G.filter(x => x.un === k); return {n, t: a.length, nao: a.reduce((s, x) => s + x.nao, 0), f: conta(a, x => x.sin)}; }), a = melhorPior(u.map(x => ({...x, v: x.nao})), true), b = melhorPior(u.map(x => ({...x, v: x.f})), true);
+  $('fazer').innerHTML = fazer([
+    [`${pct(taxa(GF, G.length), 0)} dos desfechos graves (${GF} de ${G.length}) tiveram falha antes, contra ${pct(pf(AL))} das altas. Levar os ${GF} casos à análise pelo fluxo institucional, sem culpa individual.`, 'Núcleo de Segurança do Paciente · 30 dias · casos analisados'],
+    [`${a.n}: ${a.t} pacientes graves somaram ${a.nao} códigos não acionados. ${b.n}: ${b.f} de ${b.t} graves com falha. Amostra pequena: começar a análise por essas unidades.`, 'Coord. médica e de enfermagem · 30 dias · graves com falha'],
+    ['Acompanhar mês a mês o % de graves com falha antes e devolver o aprendizado às equipes.', 'Diretoria · mensal · graves com falha']]);
+}});
+</script>
+</body>
+</html>

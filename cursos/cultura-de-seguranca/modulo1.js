@@ -72,13 +72,18 @@ MODULOS[1].aulas=[
  `<p class="fonte">COUTO, R. C. et al. II Anuário da Segurança Assistencial Hospitalar no Brasil, 2018. Médias por hora calculadas a partir dos totais anuais. Organização Mundial da Saúde, Patient safety: fact sheet, atualizado em 11 de setembro de 2023.</p>`]},
 {t:'As pessoas por trás do número',tipo:'Aula',min:5,b:[
  `<p class="lead">Uma estatística soma pessoas até que nenhuma delas apareça. Vale fazer o caminho de volta.</p><p>Quem chega a um hospital entrega o próprio corpo aos cuidados de desconhecidos. Aceita medicamentos que não sabe pronunciar e procedimentos que não consegue conferir. Essa confiança torna o cuidado possível. Quando algo falha, ela pode se romper, mesmo que nenhum dano seja encontrado.</p>`,
- {k:'abre',id:'m1pessoas',todos:1,itens:[
-  ['Seu Antônio','<p>“Disseram que estou bem, e eu acredito. Mas agora pergunto o nome de cada remédio, três vezes. De noite, não durmo quando ouço o carrinho chegar.”</p>'],
-  ['A filha dele','<p>“O que mais me doeu foi perceber que falavam baixo quando eu entrava. Eu só queria que alguém me explicasse.”</p>'],
-  ['Dona Lúcia, do leito 21','<p>“Avisei que o meu remédio não tinha vindo. Responderam que já estava a caminho. Só depois soube que tinha ido para outra pessoa.”</p>'],
-  ['Marina','<p>“Faz oito anos que faço isso. Depois da troca, conferi tudo quatro vezes e, mesmo assim, minha mão tremia.”</p>']]},
- `<p>Nenhuma dessas falas apareceria em uma planilha de danos. As quatro são consequências da mesma troca. Cuidar da segurança é também cuidar da confiança de quem é atendido e das condições de quem atende.</p><p>Repare ainda na dona Lúcia. <b>Ela avisou.</b> Pacientes e familiares podem perceber falhas que a equipe não vê. Escutá-los também protege.</p>`,
- {k:'campo',id:'m1importa',cad:'Por que a segurança do paciente importa para mim',linhas:3,p:'Por que esse tema importa para você?',dica:'Pode ser uma convicção ou algo que você viveu. Não identifique ninguém.'}]},
+ {k:'raspe',id:'m1raspe',cad:'Do que as pessoas da história precisavam',
+  p1:'É isto que ficou escrito sobre a troca do medicamento. Raspe cada registro e descubra quem está por trás dele.',
+  p2:'Do que cada pessoa precisava? Arraste cada nome até o lugar certo. Se preferir, toque no nome e depois no lugar.',
+  itens:[
+  {n:'Seu Antônio',q:'seu Antônio',r:['Paciente','“Sem dano.”'],f:'Disseram que estou bem, e eu acredito. Mas agora pergunto o nome de cada remédio, três vezes. De noite, não durmo quando ouço o carrinho chegar.',p:'Voltar a se sentir em segurança'},
+  {n:'A filha dele',q:'a filha dele',r:['Familiar','“Nada a registrar.”'],f:'O que mais me doeu foi perceber que falavam baixo quando eu entrava. Eu só queria que alguém me explicasse.',p:'Uma explicação clara'},
+  {n:'Dona Lúcia',q:'dona Lúcia',r:['Leito 21','“Dose atrasada. Sem dano.”'],f:'Avisei que o meu remédio não tinha vindo. Responderam que já estava a caminho. Só depois soube que tinha ido para outra pessoa.',p:'Que levassem o aviso a sério'},
+  {n:'Marina',q:'Marina',r:['Profissional','“Nada a registrar.”'],f:'Faz oito anos que faço isso. Depois da troca, conferi tudo quatro vezes e, mesmo assim, minha mão tremia.',p:'Apoio depois da troca'}],
+  vagas:[2,3,1,0], /* pessoa certa em cada lugar: 1o e 2o em cima, 3o e 4o embaixo */
+  fim:['A imagem ficou completa','Nenhuma dessas quatro necessidades aparecia no registro. Dona Lúcia avisou. Quem está avisando no seu setor?'],
+  guarda:'Para pensar: quem está avisando no meu setor?'},
+ `<p>Nenhuma dessas falas apareceria em uma planilha de danos. As quatro são consequências da mesma troca. Cuidar da segurança é também cuidar da confiança de quem é atendido e das condições de quem atende.</p><p>Repare ainda na dona Lúcia. <b>Ela avisou.</b> Pacientes e familiares podem perceber falhas que a equipe não vê. Escutá-los também protege.</p>`]},
 {t:'Decidir de novo',tipo:'O caso',min:5,noite:1,h:'Quarta-feira, 7h',b:[
  `<p class="lead">O plantão muda. Na bandeja do corredor, há quatro pacotes para esta manhã. Dois são quase iguais.</p>`,BANDEJA,
  `<p>Marina não veio trabalhar. Quem vai aplicar os medicamentos hoje chegou ao setor há uma semana e nem ficou sabendo da troca. Ninguém contou.</p>`,

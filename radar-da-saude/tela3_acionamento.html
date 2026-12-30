@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Protocolo NEWS2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="comum.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="dados.js"></script>
+<script src="comum.js"></script>
+</head>
+<body>
+<header></header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <section>
+    <div class="sh"><div><h2>O código é acionado?</h2><span class="q">Quando o protocolo exige Código Amarelo ou Azul, a equipe aciona?</span></div></div>
+    <p class="achado" id="a1"></p>
+    <div class="row">
+      <div class="ch"><h3>Códigos acionados, por unidade</h3><p>% dos códigos exigidos pelo protocolo · clique para filtrar</p><div class="cv"><canvas id="cAci" role="img" aria-label="Códigos acionados, por unidade"></canvas></div></div>
+      <div class="ch"><h3>Semana a semana, por código</h3><p>% dos códigos exigidos · ponto vazado: semana incompleta</p><div class="cv"><canvas id="cAciS" role="img" aria-label="Semana a semana, por código"></canvas></div></div>
+      <div class="ch"><h3>Acionamento por unidade e turno</h3><p>% dos códigos exigidos · clique para filtrar</p><div class="rolar" id="tAci"></div></div>
+    </div>
+  </section>
+  <section>
+    <div class="sh"><div><h2>A resposta chega no prazo?</h2><span class="q">Tempo entre o acionamento e a chegada do médico</span></div><span class="tag">metas: Amarelo 5 min · Azul 3 min</span></div>
+    <p class="achado" id="a2"></p>
+    <div class="row">
+      <div class="ch"><h3>Resposta no prazo, por unidade</h3><p>% dos códigos acionados · clique para filtrar</p><div class="cv"><canvas id="cResp" role="img" aria-label="Resposta no prazo, por unidade"></canvas></div></div>
+      <div class="ch"><h3>Quanto tempo leva</h3><p>% dos códigos acionados em cada faixa de tempo</p><div class="cv"><canvas id="cFaixa" role="img" aria-label="Quanto tempo leva"></canvas></div></div>
+      <div class="ch"><h3>Resposta no prazo, por turno</h3><p>Laranja: abaixo do hospital · clique para filtrar</p><div class="cv"><canvas id="cTurno" role="img" aria-label="Resposta no prazo, por turno"></canvas></div></div>
+    </div>
+    <div class="row r1">
+      <div class="ch"><h3>Resposta no prazo, hora a hora</h3><p>% dos códigos acionados em cada hora do dia · laranja: abaixo do hospital · claro: menos de 10 códigos</p><div class="cv"><canvas id="cHora" role="img" aria-label="Resposta no prazo, hora a hora"></canvas></div></div>
+    </div>
+  </section>
+  <section>
+    <div class="sh"><div><h2>O que fazer</h2><span class="q">Ação de gestão, quem age, prazo e indicador para acompanhar</span></div><span class="tag">regra fixa · pessoas decidem</span></div>
+    <div id="fazer"></div>
+  </section>
+</main>
+<footer></footer>
+<script>
+const FX = [['Até 3 min', C.light], ['3 a 5 min', C.ambar1], ['5 a 10 min', C.ambar2], ['Mais de 10 min', C.amber]], faixa = t => t <= 3 ? 0 : t <= 5 ? 1 : t <= 10 ? 2 : 3;
+const COD = [['Amarelo', 1, C.cAm], ['Azul', 2, C.cAz]];
+function duas(id, itens) {
+  desenha(id, {type: 'bar', data: {labels: itens.map(x => x.label), datasets: COD.map(([n, , cor], i) => ({label: 'Código ' + n, data: itens.map(x => x.c[i].v), n: itens.map(x => x.c[i].n), backgroundColor: cor, borderRadius: 3, barThickness: 10}))},
+    options: {indexAxis: 'y', plugins: {legend: {position: 'bottom'}, tooltip: {callbacks: {label: c => `${c.dataset.label}: ${pct(c.raw)} · n = ${fmt(c.dataset.n[c.dataIndex])}${c.dataset.n[c.dataIndex] < NMIN ? ' (amostra pequena)' : ''}`}}}, scales: {x: eixoPct(), y: semGrade},
+      onClick: (e, el) => el.length && escolheUn(itens[el[0].index].k), onHover: (e, el) => e.native.target.style.cursor = el.length ? 'pointer' : ''}});
+}
+pagina({n: 3, titulo: 'Acionamento e resposta', ajuda: {
+  cAci: ['Dos códigos que o protocolo exigia, quantos foram acionados.', 'Amarelo e azul são os próprios códigos. Barra menor é mais código que deixou de sair.', 'Unidades com poucos códigos variam muito.'],
+  cAciS: ['A mesma taxa, semana a semana, separada por código.', 'Linha que sobe é melhora.', 'A primeira e a última semana têm menos dias.'],
+  tAci: ['% de códigos acionados em cada unidade e turno.', 'Quanto mais escura a célula, mais códigos deixaram de sair. O contorno vermelho marca a pior.', 'O contorno é comparação interna, não é meta.'],
+  cResp: ['Dos códigos acionados, quantos tiveram o médico no local dentro da meta.', 'Meta de 5 minutos no Amarelo e 3 minutos no Azul.', 'Mede o processo de resposta, não o profissional.'],
+  cFaixa: ['Como os tempos de resposta se distribuem em cada código.', 'Quanto mais laranja escuro, mais demora.', ''],
+  cTurno: ['% de respostas no prazo em cada turno.', 'Laranja: pior que o hospital no mesmo período.', 'A noite tem 12 horas; manhã e tarde têm 6.'],
+  cHora: ['% de respostas no prazo em cada hora do dia.', 'Barras baixas mostram os horários com mais atraso.', 'Cada hora tem poucos códigos: olhe o conjunto, não uma hora isolada.']},
+render() {
+  const rs = filtra(), h = hospital(), m = med(rs), H = med(h), S = semanas(), porCod = (a, k, c, f) => f(med(a.filter(r => r[k] === c)));
+  $('kpis').innerHTML = kpiPct('Códigos acionados', m.pAci, H.pAci, m.esp) + kpi('Códigos não acionados', fmt(m.s[0]), `de ${fmt(m.esp)} exigidos`, 'crit') + kpiPct('Resposta no prazo', m.pResp, H.pResp, m.aci) +
+    kpi('Respostas fora da meta', fmt(m.s[1]), `de ${fmt(m.aci)} acionados`, 'at') + kpi('Tempo médio (min)', fmt(m.tempoMed, 1), recortado() ? 'hospital ' + fmt(H.tempoMed, 1) : 'acionamento até a chegada') + kpi('9 em cada 10 até (min)', fmt(m.p90, 1), recortado() ? 'hospital ' + fmt(H.p90, 1) : 'percentil 90');
+  const un = UN.map((label, k) => { const a = rs.filter(r => r.un === k); return {label, k, m: med(a), a}; }).filter(x => x.m.n);
+  const A1 = un.map(x => ({...x, v: x.m.pAci})).filter(x => x.m.esp >= NMIN), A2 = un.map(x => ({...x, v: x.m.pResp})).filter(x => x.m.aci >= NMIN);
+  $('a1').textContent = !m.esp ? 'Nenhum código exigido neste filtro.' : `${pct(m.pAci)} dos ${fmt(m.esp)} códigos exigidos foram acionados.` + (A1.length > 1 ? ` Menor acionamento: ${melhorPior(A1, false).label} (${pct(melhorPior(A1, false).v)}); maior: ${melhorPior(A1, true).label} (${pct(melhorPior(A1, true).v)}).` : recortado() ? ` No hospital: ${pct(H.pAci)}.` : '');
+  duas('cAci', un.map(x => ({...x, c: COD.map(([, c]) => porCod(x.a, 'esp', c, y => ({v: y.pAci, n: y.esp})))})));
+  duas('cResp', un.map(x => ({...x, c: COD.map(([, c]) => porCod(x.a, 'aci', c, y => ({v: y.pResp, n: y.aci})))})));
+  linhas('cAciS', S.map(s => br(iso(s[0]))), COD.map(([n, c, cor]) => ({label: 'Código ' + n, cor, data: S.map(([i, f]) => porCod(rs.filter(r => r.dia >= i && r.dia <= f), 'esp', c, y => y.pAci))})), {y: eixoPct({beginAtZero: false, suggestedMin: 60}), parcial: S.map(s => !s[2])});
+  matriz('tAci', rs, x => x.pAci, x => fmt(x.s[0]) + ' não acionados', false, x => x.esp);
+  const tu = TURNOS.map((label, k) => { const x = med(rs.filter(r => r.tu === k)); return {label, k, v: x.pResp, n: x.aci}; }).filter(x => x.n), t3 = tu.filter(x => x.n >= NMIN);
+  $('a2').textContent = !m.aci ? 'Nenhum código acionado neste filtro.' : `${pct(m.pResp)} das respostas chegaram no prazo.` + (A2.length > 1 ? ` Pior unidade: ${melhorPior(A2, false).label} (${pct(melhorPior(A2, false).v)}).` : '') + (t3.length > 1 ? ` Pior turno: ${melhorPior(t3, false).label.toLowerCase()} (${pct(melhorPior(t3, false).v)}).` : '') + (m.s[1] ? ` ${fmt(conta(rs, r => r.aci && r.tempo > 10))} de ${fmt(m.s[1])} atrasos passaram de 10 minutos.` : '');
+  pilha('cFaixa', COD.map(c => 'Código ' + c[0]), FX.map(([label, cor], i) => ({label, cor, data: COD.map(([, c]) => conta(rs, r => r.aci === c && faixa(r.tempo) === i))})), {cem: true});
+  barras('cTurno', tu, {ref: H.pResp, onPick: escolheTu, max: 100});
+  const hs = [...Array(24).keys()].map(i => { const x = med(rs.filter(r => r.hora === i)); return {v: x.pResp, n: x.aci}; });
+  desenha('cHora', {type: 'bar', data: {labels: hs.map((_, i) => i + 'h'), datasets: [{data: hs.map(x => x.v), borderRadius: 3, backgroundColor: hs.map(x => x.n < NMIN ? C.light : x.v < H.pResp - .05 ? C.amber : C.gray)}]},
+    options: {plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => `${pct(c.raw)} no prazo · n = ${fmt(hs[c.dataIndex].n)} · hospital ${pct(H.pResp)}`}}}, scales: {y: eixoPct(), x: semGrade}}});
+  const T = TURNOS.map((_, t) => med(AV.filter(r => r.tu === t))), U = UN.map((u, k) => ({u, m: med(AV.filter(r => r.un === k))})), bx = [...U].sort((a, b) => a.m.pAci - b.m.pAci), hr = [...Array(24).keys()].map(i => ({i, m: med(AV.filter(r => r.hora === i))})).sort((a, b) => a.m.pResp - b.m.pResp), pr = [...U].sort((a, b) => a.m.pResp - b.m.pResp)[0];
+  const ate3 = c => taxa(conta(AV, r => r.aci === c && r.tempo <= 3), conta(AV, r => r.aci === c));
+  $('fazer').innerHTML = fazer([
+    [`Noite: ${pct(T[2].pResp)} no prazo; piores horas ${hr.slice(0, 3).map(x => x.i + 'h').join(', ')}. Hipótese a verificar: cobertura médica noturna. Começar por ${pr.u} (${pct(pr.m.pResp)}).`, 'Coord. médica · 30 dias · resposta no prazo, noite'],
+    [`${bx[0].u} (${pct(bx[0].m.pAci)}) e ${bx[1].u} (${pct(bx[1].m.pAci)}) acionam menos os códigos exigidos que as demais (a partir de ${pct(bx[2].m.pAci)}): revisar o gatilho do código com as equipes.`, 'Coord. de enfermagem · 30 dias · códigos acionados'],
+    [`Código Amarelo: só ${pct(ate3(1))} respondidos em até 3 min (Azul: ${pct(ate3(2))}). Mapear o caminho da chamada do Amarelo antes de discutir a meta.`, `Coord. médica · 30 dias · Amarelo no prazo (${pct(med(AV.filter(r => r.aci === 1)).pResp)})`]]);
+}});
+</script>
+</body>
+</html>

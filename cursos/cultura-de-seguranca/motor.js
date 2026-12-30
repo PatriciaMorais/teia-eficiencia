@@ -43,6 +43,51 @@ P.experimenta=b=>{const v=E.r[b.id]||{on:[]},x=b.itens[v.at];return `<div class=
 P.lentes=b=>{const v=E.r[b.id]||{on:[]},L=b.lentes[v.at];let g=[];
   if(L){const m={};b.rel.forEach(r=>(m[r[L[1]]]??=[]).push(r[0]));g=Object.entries(m).sort((x,y)=>y[1].length-x[1].length)}
   return `<div class="bloco lentes"><div class="lt">${b.lentes.map((x,i)=>`<button type="button" class="${v.on.includes(i)?'on':''}" aria-pressed="${v.at===i}" data-ver="${b.id}-${i}">${x[0]}</button>`).join('')}</div><div aria-live="polite" class="quadro">${L?`${g.map(([n,r],i)=>`<div class="gr"><b>${n}</b><span class="n">${r.length}</span><span class="bs" aria-hidden="true">${r.map(()=>`<i class="${i?'':'m'}"></i>`).join('')}</span><small>${r.join(' · ')}</small></div>`).join('')}<p>${L[2]}</p>`:`<ol>${b.rel.map(r=>`<li>${r[0]}</li>`).join('')}</ol>`}</div></div>`};
+/* raspe: raspar o registro para achar a pessoa, depois encaixar cada pessoa no que ela precisava */
+P.raspe=b=>{const v={ab:[],vg:[],...E.r[b.id]};return `<div class="jogo" data-jogo="${b.id}"><section class="cena" aria-label="Raspadinha"><h3>1. Raspe o registro</h3><p>${b.p1}</p><p class="placar" data-p1 role="status"></p><div class="cartas">${b.itens.map((g,i)=>{const o=v.ab.includes(i);return `<div class="carta ${o?'feita':''}"><div class="raspa ${o?'aberta':''}"><div class="texto" ${o?'':'inert'}><strong>${g.n}</strong><p class="dita">“${g.f}”</p></div><canvas aria-hidden="true"></canvas></div><button type="button" class="semraspar" aria-label="Revelar sem raspar: ${g.r.join(', ')}">Revelar sem raspar</button></div>`}).join('')}</div></section><section class="cena monta" aria-label="Quebra-cabeça" ${v.ab.length<b.itens.length?'hidden':''}><h3>2. Monte o quebra-cabeça</h3><p>${b.p2}</p><p class="placar" data-p2 role="status"></p><div class="pecas">${b.itens.map((g,i)=>`<button type="button" class="peca" aria-pressed="false">${g.n}</button>`).join('')}</div><div class="tabuleiro"><svg aria-hidden="true"></svg><div class="vagas"></div></div><p class="aviso" role="status">Escolha uma peça para reler o que a pessoa disse.</p><div class="completa" hidden><div class="quadro forte"><h3>${b.fim[0]}</h3><p>${b.fim[1]}</p></div><button type="button" class="leve denovo">Montar de novo</button></div></section></div>`};
+let refazJogo=null;
+function ligaJogo(){
+  refazJogo=null;const J=$('[data-jogo]');if(!J)return;
+  const b=aula().b[acha(J.dataset.jogo)],G=b.itens,q=s=>J.querySelector(s),qq=s=>[...J.querySelectorAll(s)],calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const v=()=>({ab:[],vg:[],...E.r[b.id]}),poe=x=>{E.r[b.id]={...v(),...x};guarda();$('#falta').textContent=''};let sel=-1;
+  const cobre=(c,g)=>{const w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;if(!w)return;c.width=w*d;c.height=h*d;const x=c.getContext('2d',{willReadFrequently:true});x.scale(d,d);
+    const gr=x.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#B9C7D1');gr.addColorStop(.5,'#DDE6EB');gr.addColorStop(1,'#AEBECA');x.fillStyle=gr;x.fillRect(0,0,w,h);
+    x.strokeStyle='rgba(18,48,74,.10)';for(let i=-h;i<w;i+=14){x.beginPath();x.moveTo(i,h);x.lineTo(i+h,0);x.stroke()}
+    x.fillStyle='#12304A';x.textAlign='center';x.font='600 15px Inter,sans-serif';x.fillText(g.r[0].toUpperCase(),w/2,h/2-20,w-24);x.font='21px Fraunces,Georgia,serif';x.fillText(g.r[1],w/2,h/2+10,w-24);x.font='14px Inter,sans-serif';x.fillText('Raspe aqui',w/2,h-18)};
+  const placar=()=>{const a=v().ab.length,n=v().vg.length;q('[data-p1]').textContent=a===4?'Quatro pessoas reveladas. O quebra-cabeça está logo abaixo.':`Pessoas reveladas: ${a} de 4`;q('[data-p2]').textContent=n===4?'Quebra-cabeça completo':`Peças encaixadas: ${n} de 4`};
+  const revela=i=>{if(v().ab.includes(i))return;poe({ab:[...v().ab,i]});const c=qq('.carta')[i];c.classList.add('feita');c.querySelector('.raspa').classList.add('aberta');c.querySelector('.texto').inert=false;placar();
+    if(v().ab.length===4){q('.monta').hidden=false;tabuleiro();q('.monta').scrollIntoView({block:'start',behavior:calmo?'auto':'smooth'})}};
+  const raspa=(c,i)=>{let u=null;const x=()=>c.getContext('2d');
+    const risca=e=>{const r=c.getBoundingClientRect(),p={x:e.clientX-r.left,y:e.clientY-r.top},k=x();k.globalCompositeOperation='destination-out';k.strokeStyle='#000';k.lineWidth=46;k.lineCap='round';k.beginPath();k.moveTo((u||p).x,(u||p).y);k.lineTo(p.x+.1,p.y);k.stroke();u=p};
+    c.onpointerdown=e=>{u=null;c.setPointerCapture(e.pointerId);risca(e)};c.onpointermove=e=>{if(u)risca(e)};
+    c.onpointerup=c.onpointercancel=()=>{if(!u)return;u=null;const a=x().getImageData(0,0,c.width,c.height).data;let l=0,t=0;for(let j=3;j<a.length;j+=148){t++;if(a[j]<40)l++}if(l/t>.45)revela(i)}};
+  /* tabuleiro: 2 x 2, com um pino redondo em cada borda interna */
+  const tabuleiro=()=>{const t=q('.tabuleiro'),W=t.clientWidth,H=t.clientHeight,a=W/2,h=H/2,r=17,k=13;if(!W)return;const vg=v().vg;
+    const F=[`M0 0H${a}V${h/2-k}a${r} ${r} 0 1 1 0 ${2*k}V${h}H${a/2+k}a${r} ${r} 0 1 0 ${-2*k} 0H0Z`,`M${a} 0H${W}V${h}H${a+a/2+k}a${r} ${r} 0 1 1 ${-2*k} 0H${a}V${h/2+k}a${r} ${r} 0 1 0 0 ${-2*k}Z`,`M0 ${h}H${a/2-k}a${r} ${r} 0 1 1 ${2*k} 0H${a}V${h+h/2-k}a${r} ${r} 0 1 0 0 ${2*k}V${H}H0Z`,`M${a} ${h}H${a+a/2-k}a${r} ${r} 0 1 0 ${2*k} 0H${W}V${H}H${a}V${h+h/2+k}a${r} ${r} 0 1 1 0 ${-2*k}Z`];
+    const g8=[...Array(8)].map((_,i)=>i*Math.PI/4+.2),teia=g8.map(g=>`M${a} ${h}L${a+Math.cos(g)*W} ${h+Math.sin(g)*W}`).join('')+[.3,.55,.8,1.05].map(z=>'M'+g8.map(g=>`${a+Math.cos(g)*a*z} ${h+Math.sin(g)*h*z*1.25}`).join('L')+'Z').join('');
+    q('svg').setAttribute('viewBox',`0 0 ${W} ${H}`);q('svg').innerHTML='<defs>'+F.map((f,i)=>`<clipPath id="corte${i}"><path d="${f}"/></clipPath>`).join('')+'</defs>'+F.map((f,i)=>{const ok=vg.includes(i)?' ok':'';return `<path class="forma${ok}" d="${f}"/><g clip-path="url(#corte${i})"><path class="trama${ok}" d="${teia}" fill="none" stroke="#A6E2DA" stroke-width="1.5"/></g>`}).join('')+`<circle class="luz" cx="${a}" cy="${h}" r="13"/>`;
+    q('.vagas').innerHTML=b.vagas.map((p,i)=>`<button type="button" class="vaga ${i%2?'dir':''}" data-v="${i}" style="left:${i%2*50}%;top:${i>1?50:0}%" ${vg.includes(i)?'disabled':''}>${vg.includes(i)?`<strong>${G[p].n}</strong>`:''}<span>${G[p].p}</span></button>`).join('');
+    qq('.peca').forEach((x,i)=>x.classList.toggle('usada',vg.includes(b.vagas.indexOf(i))));
+    const fim=vg.length===4;q('.monta').classList.toggle('pronto',fim);q('.pecas').hidden=q('.aviso').hidden=fim;q('.completa').hidden=!fim;placar()};
+  const escolhe=i=>{sel=i;qq('.peca').forEach((x,j)=>x.setAttribute('aria-pressed',j===i));if(i>=0)q('.aviso').innerHTML=`<b>${G[i].n}</b> disse: “${G[i].f}”`};
+  const encaixa=k=>{if(v().vg.includes(k))return;if(sel<0){q('.aviso').textContent='Primeiro escolha uma peça com o nome da pessoa.';return}
+    const g=G[sel];if(b.vagas[k]!==sel){q('.aviso').innerHTML=`<b>Essa peça não encaixa aqui.</b> Releia o que ${g.q} disse: “${g.f}”`;return}
+    poe({vg:[...v().vg,k]});q('.aviso').innerHTML=`<b>Encaixou.</b> Escolha a próxima peça.`;escolhe(-1);tabuleiro();(q('.peca:not(.usada)')?.offsetParent?q('.peca:not(.usada)'):q('.denovo')).focus({preventScroll:true})};
+  qq('.peca').forEach((x,i)=>{let o=null,mov=false;
+    x.onpointerdown=e=>{o={x:e.clientX,y:e.clientY};mov=false;x.setPointerCapture(e.pointerId)};
+    x.onpointermove=e=>{if(!o)return;const dx=e.clientX-o.x,dy=e.clientY-o.y;if(!mov&&Math.hypot(dx,dy)<7)return;if(!mov){mov=true;escolhe(i);x.classList.add('voando')}x.style.transform=`translate(${dx}px,${dy}px)`};
+    x.onpointerup=e=>{if(mov){x.style.transform='';const a=document.elementFromPoint(e.clientX,e.clientY)?.closest('.vaga');x.classList.remove('voando');if(a)encaixa(+a.dataset.v)}o=null};
+    x.onpointercancel=()=>{o=null;x.style.transform='';x.classList.remove('voando')};
+    x.onclick=()=>{if(mov){mov=false;return}escolhe(i)}});
+  qq('.semraspar').forEach((x,i)=>x.onclick=()=>revela(i));
+  q('.vagas').onclick=e=>{const a=e.target.closest('.vaga');if(a)encaixa(+a.dataset.v)};
+  q('.denovo').onclick=()=>{poe({vg:[]});escolhe(-1);q('.aviso').textContent='Escolha uma peça para reler o que a pessoa disse.';tabuleiro();q('.peca').focus()};
+  const cobreTudo=()=>qq('.carta:not(.feita) canvas').forEach(c=>cobre(c,G[qq('canvas').indexOf(c)]));
+  qq('canvas').forEach(raspa);cobreTudo();tabuleiro();placar();
+  Promise.all([document.fonts.load('21px Fraunces'),document.fonts.load('600 15px Inter')]).then(()=>{if(J.isConnected&&!v().ab.length)cobreTudo()}).catch(()=>{});
+  let larg=J.clientWidth;refazJogo=()=>{if(J.clientWidth===larg)return;larg=J.clientWidth;cobreTudo();tabuleiro()};
+}
+addEventListener('resize',()=>refazJogo?.());
 const bloco=(b,i)=>`<div data-b="${i}" class="bloco">${P[b.k||'html'](b)}</div>`;
 
 /* o que falta responder na aula */
@@ -56,6 +101,7 @@ function falta(b){
   if(b.k==='riscos')return !v||[0,1,2].some(i=>!(v['t'+i]||'').trim()||v['f'+i]===undefined||v['g'+i]===undefined);
   if(b.k==='teia')return (v?.on||[]).length<6;
   if(b.k==='escada')return Object.keys(v||{}).length<6;
+  if(b.k==='raspe')return (v?.vg||[]).length<b.itens.length;
   if(b.k==='dialogo')return !v?.pri;
   if(b.k==='experimenta')return (v?.on||[]).length<b.itens.length;
   if(b.k==='lentes')return (v?.on||[]).length<b.lentes.length;
@@ -73,7 +119,7 @@ function mostra(foco){
     const pc=Math.round((E.a+1)/tot*100);$('.barra i').style.width=pc+'%';$('.barra').setAttribute('aria-valuenow',pc);
   }
   $('#onde').textContent=x==='aula'?`Módulo ${E.m} · ${M[E.m].n}`:'';
-  guarda();scrollTo(0,0);if(foco)$('#tela h1,#tela h2')?.focus({preventScroll:true});
+  guarda();if(x==='aula')ligaJogo();scrollTo(0,0);if(foco)$('#tela h1,#tela h2')?.focus({preventScroll:true});
 }
 const feito=i=>M[i].aulas&&M[i].aulas.every((_,k)=>E.ok[i+'-'+k]);
 function home(){
@@ -86,6 +132,7 @@ function resposta(b){
   if(b.k==='escolha')return esc(b.op[v][0].replace(/<[^>]+>/g,''));
   if(b.k==='classifica')return b.itens.map((x,i)=>v[i]===undefined?'':`${x[0]} ${b.cat[v[i]]}.`).filter(Boolean).join('\n');
   if(b.k==='riscos')return [0,1,2].filter(i=>v['t'+i]).map(i=>`${i+1}. ${esc(v['t'+i])}\n   Proteção hoje: ${esc(v['b'+i])||'não informada'}\n   Frequência: ${['rara','às vezes','frequente'][v['f'+i]]||'não avaliada'}. Dano provável: ${['leve','moderado','grave'][v['g'+i]]||'não avaliado'}.`).join('\n');
+  if(b.k==='raspe')return v.vg?.length===b.itens.length?b.itens.map(g=>`${g.n}: ${g.p[0].toLowerCase()+g.p.slice(1)}.`).join('\n')+'\n'+b.guarda:'';
   if(b.k==='dialogo'){if(!v.pri)return'';const p=pistas(b,v.pri);return `Descobri ${p.length} de ${b.turnos.length} pistas.\nMinha primeira frase: ${b.turnos[0].op[v.pri[0]][0]}`+(p.length?'\n'+p.map(x=>'• '+x).join('\n'):'')}
   if(b.k==='escada')return FIOS.map((f,i)=>v[i]===undefined?'':`${f}: nível ${v[i]+1}, ${NIVEIS[v[i]].toLowerCase()}. ${b.itens[i][v[i]]}`).filter(Boolean).join('\n');
   return'';
@@ -117,7 +164,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='volta'){if(E.a)E.a--;else E.v='home';mostra(1)}
   else if(b.id==='vai'){
     const i=aula().b.findIndex(falta);
-    if(i>=0){$('#falta').textContent=({campo:'Falta escrever a sua resposta.',abre:'Falta abrir um dos itens.',riscos:'Falta completar os três riscos.',experimenta:'Falta experimentar um dos caminhos.',lentes:'Falta tocar em uma das perguntas.',dialogo:'Falta terminar a conversa.',teia:'Falta acender um dos fios.',escada:'Falta avaliar um dos componentes.',classifica:'Falta responder um dos itens.'})[aula().b[i].k]||'Falta escolher a resposta.';const x=$(`[data-b="${i}"]`);x.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});x.querySelector('button,textarea,input,summary')?.focus({preventScroll:true});return}
+    if(i>=0){const raspando=aula().b[i].k==='raspe'&&$('.carta:not(.feita)');$('#falta').textContent=({raspe:raspando?'Falta raspar um dos registros.':'Falta encaixar uma das peças.',campo:'Falta escrever a sua resposta.',abre:'Falta abrir um dos itens.',riscos:'Falta completar os três riscos.',experimenta:'Falta experimentar um dos caminhos.',lentes:'Falta tocar em uma das perguntas.',dialogo:'Falta terminar a conversa.',teia:'Falta acender um dos fios.',escada:'Falta avaliar um dos componentes.',classifica:'Falta responder um dos itens.'})[aula().b[i].k]||'Falta escolher a resposta.';const x=raspando||(aula().b[i].k==='raspe'?$('.monta'):$(`[data-b="${i}"]`));x.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});x.querySelector('button,textarea,input,summary')?.focus({preventScroll:true});return}
     E.ok[E.m+'-'+E.a]=1;
     if(E.a<M[E.m].aulas.length-1)E.a++;else if(M[E.m+1]?.aulas){E.m++;E.a=0}else E.v='home';
     mostra(1)}

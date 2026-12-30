@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Radar da Saúde</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="comum.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="dados.js"></script>
+<script src="comum.js"></script>
+<style>@page{size:A4 portrait;margin:8mm}</style>
+</head>
+<body>
+<header></header>
+<main class="ex">
+  <div class="ex4" id="k"></div>
+  <div class="fx" id="faixa"></div>
+  <section class="dq"><h2>Destaques</h2><div id="dest"></div></section>
+  <section class="ind"><div class="cab"><h2>Indicadores e metas</h2><a class="mais" data-ir="tela1_visao_geral.html">Detalhes →</a></div>
+    <div class="rolar"><table id="tInd"><thead><tr><th>Indicador</th><th class="n">Agora</th><th class="n">Antes</th><th class="n">Meta de exemplo</th><th>Mudou de verdade?</th></tr></thead><tbody></tbody></table></div>
+    <p class="leg" id="indLeg"></p></section>
+  <div class="ex2">
+    <section class="ch"><div class="cab"><h2>Evolução semanal da adesão</h2><a class="mais" data-ir="tela1_visao_geral.html">Detalhes →</a></div><div class="cv" data-r="evol" style="height:220px"><canvas id="cCad" role="img" aria-label="Adesão ao protocolo por semana"></canvas></div></section>
+    <section class="ch"><div class="cab"><h2>Casos perdidos por etapa</h2><a class="mais" data-ir="tela3_acionamento.html">Detalhes →</a></div><div class="et" id="etapas"></div></section>
+  </div>
+  <div class="ex3">
+    <section><h2>Risco nas avaliações</h2><div class="et" id="risco" data-r="risco"></div></section>
+    <section><div class="cab"><h2>Adesão por turno</h2><a class="mais" data-ir="tela1_visao_geral.html">Detalhes →</a></div><div class="et" id="turno"></div></section>
+    <section><div class="cab"><h2>Desfecho das internações</h2><a class="mais" data-ir="tela5_desfechos.html">Detalhes →</a></div><div class="et" id="desf" data-r="desf"></div></section>
+  </div>
+  <section class="un"><div class="cab"><h2>Quadro das unidades</h2><a class="mais" data-ir="tela1_visao_geral.html">Detalhes →</a></div>
+    <div class="rolar"><table id="tUn"><thead><tr><th>Unidade</th><th class="n">Casos</th><th class="n">Adesão</th><th class="n">Acionamento</th><th class="n">Resposta</th><th class="n">Reavaliação</th><th class="n">Registro</th><th class="n">Pendências graves</th><th class="n">UTI ou óbito</th><th>Principal perda</th><th>Situação</th></tr></thead><tbody></tbody></table></div>
+    <p class="leg"><span class="q1"></span>melhor unidade <span class="q2"></span>mais de 5 pontos abaixo da melhor <span class="q3"></span>pior unidade</p></section>
+  <section class="plano"><div class="cab"><h2>Plano de ação da direção</h2><a class="mais" data-ir="tela8_ronda.html">Detalhes →</a></div>
+    <div class="rolar"><table id="tPlano"><thead><tr><th>Ação</th><th>Responsável</th><th>Prazo</th><th>Status</th></tr></thead><tbody></tbody></table></div></section>
+  <p class="nota" id="nota"></p>
+</main>
+<footer></footer>
+<button type="button" class="rd-ab" id="rdAb" aria-expanded="false" aria-controls="rd">Ronda</button>
+<aside class="rd" id="rd" aria-label="Ronda" hidden></aside>
+<script>
+pagina({n: 0, titulo: 'Resumo executivo', usa: ['un'], render() {
+  const rs = filtra(), c = cadeia(rs), m = med(rs), DE = DADOS.decisoes.filter(d => F.un == null || d.unidade === UN[F.un]), at = conta(DE, d => d.atrasada), ni = conta(DE, d => !d.data_inicio);
+  const P = new Set(filtra({un: null}).map(r => r.pac)), g = DADOS.inter.filter((x, k) => P.has(k) && (F.un == null || x[1] === F.un) && (x[2] === 'Óbito' || x[2] === 'Transferido para UTI')), gf = conta(g, x => x[7]);
+  $('k').innerHTML = `<div data-r="ind:0">Adesão ao protocolo<b>${pct(taxa(c[4], c[0]), 0)}</b><span>Meta de exemplo ${pct(META[0].v, 0)}</span></div>` +
+    `<div class="e2" data-r="ind:2">Respostas no prazo<b>${pct(m.pResp, 0)}</b><span>${fmt(m.s[1])} fora do prazo</span></div>` +
+    `<div class="e3" data-r="graves">Casos graves com falha<b>${g.length ? `${fmt(gf)} de ${fmt(g.length)}` : 'Nenhum'}</b><span>UTI ou óbito</span></div>` +
+    `<div class="e4" data-r="acoes">Ações em atraso<b>${DE.length ? `${fmt(at)} de ${fmt(DE.length)}` : 'Nenhuma'}</b><span>${!DE.length ? 'sem ação registrada' : ni ? `${fmt(ni)} ainda não iniciada${ni > 1 ? 's' : ''}` : 'todas iniciadas'}</span></div>`;
+
+  const it = DADOS.inter.filter((x, k) => P.has(k) && (F.un == null || x[1] === F.un)), am = rs.filter(r => r.aci === 1), az = rs.filter(r => r.aci === 2), mt = a => a.length ? a.reduce((s, r) => s + r.tempo, 0) / a.length : null;
+  const al = DADOS.alertas.filter(x => diaDe(x.data) >= F.de && diaDe(x.data) <= F.ate && (F.un == null || x.unidade === UN[F.un])), ac = conta(al, x => x.nivel === 'crítico');
+  $('faixa').innerHTML = [
+    ['vol', 'tela1_visao_geral.html', 'Avaliações NEWS2', fmt(rs.length), `${fmt(it.length)} internações`],
+    ['cod', 'tela3_acionamento.html', 'Códigos exigidos', fmt(c[0]), `${fmt(conta(rs, r => r.esp === 1))} amarelos · ${fmt(conta(rs, r => r.esp === 2))} azuis`],
+    ['tempo', 'tela3_acionamento.html', 'Tempo médio de resposta', m.tempoMed == null ? '–' : fmt(m.tempoMed, 1) + ' min', `amarelo ${fmt(mt(am), 1)} · azul ${fmt(mt(az), 1)}`],
+    ['pend', 'tela2_pendencias.html', 'Pendências graves', fmt(m.graves), `${pct(taxa(conta(rs, r => (r.sin & 7) && !r.acao), m.graves), 0)} sem ação registrada`],
+    ['ind:3', 'tela4_reavaliacao.html', 'Reavaliações vencidas', fmt(m.s[2]), `de ${fmt(m.reav)} previstas`],
+    ['alertas', 'tela7_alertas.html', 'Alertas críticos', fmt(ac), `${fmt(al.length - ac)} de atenção`]
+  ].map(([k, h, r, v, x]) => `<div data-r="${k}" data-tela="${h}"><span>${r}</span><b>${v}</b><span>${x}</span></div>`).join('');
+  document.querySelectorAll('[data-ir]').forEach(a => a.href = a.dataset.ir + location.search);
+  const faixas = (id, l) => { const mx = Math.max(...l.map(x => x[1] || 0)); $(id).innerHTML = l.map(([r, v, txt, cor, sub, k]) => `<div class="li"${k ? ` data-r="${k}"` : ''}><span>${r}<small>${sub}</small></span><span><i style="width:${mx ? 100 * (v || 0) / mx : 0}%;background:${cor}"></i></span><b>${txt}</b></div>`).join(''); };
+  faixas('risco', RISCOS.map((r, k) => { const n = conta(rs, x => x.risco === k); return [r, n, pct(taxa(n, rs.length), 0), ['#2E9E6B', '#F2C230', '#C2412D'][k], fmt(n)]; }));
+  const tt = TURNOS.map((r, k) => { const [x, n] = compl(rs.filter(y => y.tu === k)); return {r, x, n, v: n < NMIN ? null : taxa(x, n)}; }), tb = tt.filter(x => x.v != null), pt = tb.length > 1 ? Math.min(...tb.map(x => x.v)) : null;
+  faixas('turno', tt.map((x, k) => [x.r, x.v, pct(x.v, 0), x.v === pt ? 'var(--amber)' : '#7F9BB0', `${fmt(x.x)} de ${fmt(x.n)}`, 'tu:' + k]));
+  faixas('desf', [['Alta', '#2E9E6B'], ['Transferido para UTI', '#E0A33B', 'UTI'], ['Óbito', '#12304A'], ['Permanece internado', '#9AA8B2', 'Internado']].map(([d, cor, r]) => { const n = conta(it, x => x[2] === d); return [r || d, n, fmt(n), cor, pct(taxa(n, it.length), 1)]; }).filter(x => x[1]));
+
+  const S = semanas().filter(s => s[2]);
+  desenha('cCad', {type: 'line', plugins: [rotulos], data: {labels: S.map(s => br(iso(s[0]))), datasets: [
+      {label: 'Adesão', data: S.map(([i, f]) => { const [x, n] = compl(rs.filter(r => r.dia >= i && r.dia <= f)); return n < NMIN ? null : taxa(x, n); }), borderColor: C.navy, backgroundColor: C.navy, borderWidth: 3, pointRadius: 5, tension: .2, spanGaps: true},
+      {label: 'Meta de exemplo', data: S.map(() => META[0].v), borderColor: '#C98612', backgroundColor: '#C98612', borderDash: [6, 5], borderWidth: 2, pointRadius: 0}]},
+    options: {layout: {padding: {left: 14, right: 18}}, plugins: {legend: {position: 'top', align: 'end'}, tooltip: {callbacks: {label: x => `${x.dataset.label}: ${pct(x.raw)}`}}}, scales: {y: {display: false, suggestedMin: 25, suggestedMax: 75}, x: semGrade}}});
+
+  const p = perdas(rs), mx = Math.max(...p);
+  $('etapas').innerHTML = [1, 2, 3, 4].sort((a, b) => p[b] - p[a]).map(i => `<div class="li" data-r="etapa:${i}"><span>${ETAPAS[i]}</span><span><i class="${p[i] === mx && mx ? 'm' : ''}" style="width:${mx ? 100 * p[i] / mx : 0}%"></i></span><b>${fmt(p[i])}</b></div>`).join('');
+
+  const per = filtra({un: null}), lu = UN.map((nome, u) => { const a = per.filter(r => r.un === u), [x, n] = compl(a), q = perdas(a), k = q.indexOf(Math.max(...q)), t = TURNOS.map((_, i) => perdas(a.filter(r => r.tu === i))[k]), n1 = t.findIndex(v => v >= .6 * q[k]);
+    return {u, nome, n, v: taxa(x, n), g: med(a).graves, uo: conta(DADOS.inter, y => y[1] === u && (y[2] === 'Óbito' || y[2] === 'Transferido para UTI') && P.has(DADOS.inter.indexOf(y))), ts: IND.map(([, f]) => { const [p1, p2] = f(a); return p2 < NMIN ? null : taxa(p1, p2); }), k: q[k] ? PERDA[k] + (n >= NMIN && n1 >= 0 ? `, ${['de manhã', 'à tarde', 'à noite'][n1]}` : '') : '–'}; }).filter(x => x.n).sort((a, b) => b.v - a.v);
+  const ext = IND.map((_, k) => { const v = lu.map(x => x.ts[k]).filter(y => y != null); return v.length > 1 ? [Math.max(...v), Math.min(...v)] : null; });
+  const cor = (v, k) => v == null || !ext[k] ? '' : v === ext[k][0] ? 'q1' : v === ext[k][1] ? 'q3' : ext[k][0] - v > 5 ? 'q2' : '';
+  $('tUn').tBodies[0].innerHTML = lu.map(x => { const [s, cl] = situacao(x.v, x.n, x.u); return `<tr class="${x.u === F.un ? 'sel' : ''}" data-r="un:${x.u}"><td>${x.nome}</td><td class="n">${fmt(x.n)}</td>${x.ts.map((v, k) => `<td class="n ${cor(v, k)}">${pct(v, 0)}</td>`).join('')}<td class="n">${fmt(x.g)}</td><td class="n">${fmt(x.uo)}</td><td>${x.k}</td><td><span class="st ${cl}">${s}</span></td></tr>`; }).join('') || '<tr><td colspan="11">Nenhum caso no período.</td></tr>';
+
+  // destaques por regra: pior ponto, mudança da última semana completa, ação sem resultado, ganho se todas chegarem à referência
+  const dq = [], minus = s => s[0].toLowerCase() + s.slice(1), tot = c[0] - c[4];
+  const w = UN.flatMap((nome, u) => TURNOS.map((_, i) => { const [x, n] = compl(rs.filter(r => r.un === u && r.tu === i)); return {nome, i, x, n, v: taxa(x, n)}; })).filter(x => x.n >= 30).sort((a, b) => a.v - b.v)[0];
+  if (w) dq.push(['p', 'Ponto mais crítico', pct(w.v, 0), `de adesão na ${w.nome}, turno da ${TURNOS[w.i].toLowerCase()}. Reúne ${pct(taxa(w.n, c[0]), 0)} dos casos e ${pct(taxa(w.n - w.x, tot), 0)} das perdas.`, `loc:${UN.indexOf(w.nome)}:${w.i}:0`]);
+  const md = IND.map(([nome, f]) => ({nome, ...mudou(f, F.un, null, false)})), mv = md.filter(x => x.st === 'Piorou').sort((a, b) => a.dif - b.dif)[0] || md.filter(x => x.st === 'Melhorou').sort((a, b) => b.dif - a.dif)[0];
+  if (mv) dq.push([mv.st === 'Piorou' ? 'a' : 'v', mv.st === 'Piorou' ? 'Queda recente' : 'Avanço recente', `${pct(mv.antes, 0)} → ${pct(mv.atual, 0)}`, `em ${minus(mv.nome)}, na semana de ${dias7(mv.sem)}, contra as 4 anteriores.`, 'ind:' + md.indexOf(mv)]);
+  const se = DE.find(falhou);
+  if (se) dq.push(['a', 'Ação sem resultado', `${pct(100 * se.pct_falha_antes, 0)} → ${pct(100 * se.pct_falha_depois, 0)}`, `de falha antes e depois da ação de ${se.indicador === 'reavaliacao' ? 'reavaliação' : se.indicador} na ${se.unidade}. Repetir a mesma ação não deve bastar.`, 'semres']);
+  const gh = UN.reduce((s, _, u) => { const [x, n] = compl(rs.filter(r => r.un === u)); return s + (n >= NMIN ? Math.max(0, META[0].v / 100 * n - x) : 0); }, 0);
+  if (Math.round(gh)) dq.push(['v', 'Potencial de melhora', `+${fmt(Math.round(gh))} casos`, `com o protocolo completo, se ${F.un == null ? 'todas as unidades chegassem' : 'a unidade chegasse'} ao nível da ${META[0].nome}.`, F.un == null ? 'cobrar' : 'un:' + F.un]);
+  $('dest').innerHTML = dq.map(([cl, tt, n, x, k]) => `<div class="${cl}" data-r="${k}"><h3>${tt}</h3><b>${n}</b><p>${x}</p></div>`).join('') || '<p class="nota">Poucos casos neste filtro para gerar destaques.</p>';
+
+  const su = md[0].sem;
+  $('tInd').tBodies[0].innerHTML = md.map((x, k) => `<tr data-r="ind:${k}"><td>${k ? x.nome : 'Adesão ao protocolo'}</td><td class="n"><b>${pct(x.atual, 0)}</b></td><td class="n">${pct(x.antes, 0)}</td><td class="n">${pct(META[k].v, 0)}</td><td><span class="st ${x.st === 'Piorou' ? 'p' : x.st === 'Melhorou' ? 'v' : ''}">${{'Piorou': 'Sim, piorou', 'Melhorou': 'Sim, melhorou', 'Sem mudança clara': 'Não'}[x.st] || 'Poucos dados'}</span></td></tr>`).join('');
+  $('indLeg').textContent = su == null ? 'O período não tem 5 semanas completas para comparar.' : `Agora: semana de ${dias7(su)}, a última completa. Antes: as 4 semanas anteriores. Meta de exemplo: resultado da melhor unidade.`;
+
+  $('tPlano').tBodies[0].innerHTML = DE.map(d => ({d, s: status(d)})).sort((a, b) => a.s[0] - b.s[0]).map(({d, s}) => `<tr data-r="${falhou(d) ? 'semres' : 'acoes'}"><td>${CURTO[d.id] || `${d.acao} · ${d.unidade}`}</td><td>${d.responsavel}</td><td>${falhou(d) ? 'A definir' : br(d.prazo)}</td><td><span class="st ${s[2]}">${s[1]}</span></td></tr>`).join('') || '<tr><td colspan="4">Nenhuma ação registrada para esta unidade.</td></tr>';
+  $('nota').textContent = `Adesão: casos que cumpriram todas as etapas do protocolo (${fmt(c[4])} de ${fmt(c[0])}). Meta de exemplo: resultado da melhor unidade. Potencial: conta simples, não previsão. Ações de exemplo, situação em ${br(DADOS.decisoes[0].corte)}.`;
+  if (window.rondaAtualiza) rondaAtualiza();
+}});
+$('limpar').insertAdjacentHTML('afterend', '<button type="button" class="limpar" id="imprimir">Imprimir</button>');
+$('imprimir').onclick = () => print();
+</script>
+<script src="ronda.js"></script>
+</body>
+</html>

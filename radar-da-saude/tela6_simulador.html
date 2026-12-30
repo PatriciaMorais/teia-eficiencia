@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Protocolo NEWS2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="comum.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="dados.js"></script>
+<script src="comum.js"></script>
+</head>
+<body>
+<header></header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <p class="achado"><b>Cenário simulado, para discussão de gestão.</b> A regra oficial continua valendo até decisão formal; as falhas mostradas nas outras telas não mudam.</p>
+  <section>
+    <div class="sh"><div><h2>E se a regra fosse outra?</h2><span class="q">Mova os controles e compare com a regra oficial</span></div><span class="tag">cenário · não oficial</span></div>
+    <div class="cen-ctl"><label for="cenAm">Meta do Código Amarelo: <b id="v_cenAm"></b> min<input type="range" id="cenAm" min="1" max="15" step="1"><span class="ctx" id="o_cenAm"></span></label><label for="cenAz">Meta do Código Azul: <b id="v_cenAz"></b> min<input type="range" id="cenAz" min="1" max="15" step="1"><span class="ctx" id="o_cenAz"></span></label><label for="cenTol">Tolerância da reavaliação: <b id="v_cenTol"></b> min<input type="range" id="cenTol" min="0" max="120" step="5"><span class="ctx" id="o_cenTol"></span></label></div>
+    <p class="nota"><button type="button" class="limpar" id="oficial">Voltar à regra oficial</button></p>
+  </section>
+  <section>
+    <div class="sh"><div><h2>O que muda em cada meta</h2><span class="q">% no prazo para cada valor possível da regra</span></div></div>
+    <p class="achado" id="a1"></p>
+    <div class="row">
+      <div class="ch"><h3>Código Amarelo</h3><p>Ponto maior: valor escolhido no controle</p><div class="cv"><canvas id="cAm" role="img" aria-label="Código Amarelo"></canvas></div></div>
+      <div class="ch"><h3>Código Azul</h3><p>Ponto maior: valor escolhido no controle</p><div class="cv"><canvas id="cAz" role="img" aria-label="Código Azul"></canvas></div></div>
+      <div class="ch"><h3>Reavaliação</h3><p>Ponto maior: valor escolhido no controle</p><div class="cv"><canvas id="cTol" role="img" aria-label="Reavaliação"></canvas></div></div>
+    </div>
+  </section>
+  <section>
+    <div class="sh"><div><h2>O que fazer</h2><span class="q">Ação de gestão, quem age, prazo e indicador para acompanhar</span></div><span class="tag">regra fixa · pessoas decidem</span></div>
+    <div id="fazer"></div>
+  </section>
+</main>
+<footer></footer>
+<script>
+const O = DADOS.metas, X = {...O};
+const cResp = (a, am, az) => { const c = a.filter(r => r.aci), ok = r => r.tempo <= (r.aci === 1 ? am : az); return {v: taxa(conta(c, ok), c.length), muda: conta(c, r => ok(r) === tem(r, 1))}; };
+const cReav = (a, t) => { const c = a.filter(r => r.reav < 2), ok = r => r.atraso != null && r.atraso <= t; return {v: taxa(conta(c, ok), c.length), muda: conta(c, r => ok(r) !== (r.reav === 1))}; };
+const ctls = [['cenAm', 'amarelo'], ['cenAz', 'azul'], ['cenTol', 'tolerancia']];
+ctls.forEach(([id, k]) => { $(id).value = O[k]; $('o_' + id).textContent = `oficial: ${O[k]} min`; $(id).oninput = e => { X[k] = +e.target.value; desenhar(); }; });
+$('oficial').onclick = () => { ctls.forEach(([id, k]) => $(id).value = X[k] = O[k]); desenhar(); };
+pagina({n: 6, titulo: 'Simulador de metas e regras', ajuda: {
+  cAm: ['% de respostas ao Código Amarelo que estariam no prazo com cada meta.', 'Onde a linha sobe rápido, um minuto a mais muda muito. Onde fica reta, mudar a meta quase não altera.', 'Mudar a meta muda a taxa, não o atendimento.'],
+  cAz: ['% de respostas ao Código Azul que estariam no prazo com cada meta.', 'Leia como no Código Amarelo.', 'Mudar a meta muda a taxa, não o atendimento.'],
+  cTol: ['% de reavaliações que estariam no prazo com cada tolerância de atraso.', 'A linha quase reta logo depois de 15 minutos mostra que uma tolerância um pouco maior ajuda pouco.', 'Mudar a tolerância muda a taxa, não o atendimento.']},
+render() {
+  const rs = filtra(), m = med(rs), a = cResp(rs, X.amarelo, X.azul), b = cReav(rs, X.tolerancia);
+  ctls.forEach(([id, k]) => $('v_' + id).textContent = X[k]);
+  $('kpis').innerHTML = kpi('Resposta no prazo · oficial', pct(m.pResp), `metas ${O.amarelo} e ${O.azul} min`) + kpi('Resposta no prazo · cenário', pct(a.v), `metas ${X.amarelo} e ${X.azul} min`, 'cen') + kpi('Diferença na resposta', pp(a.v == null ? null : a.v - m.pResp), `${fmt(a.muda)} códigos mudariam`, 'cen') +
+    kpi('Reavaliação no prazo · oficial', pct(m.pReav), `tolerância ${O.tolerancia} min`) + kpi('Reavaliação no prazo · cenário', pct(b.v), `tolerância ${X.tolerancia} min`, 'cen') + kpi('Diferença na reavaliação', pp(b.v == null ? null : b.v - m.pReav), `${fmt(b.muda)} reavaliações mudariam`, 'cen');
+  const muda = ctls.some(([, k]) => X[k] !== O[k]);
+  $('a1').textContent = muda ? `Neste cenário, a resposta no prazo iria de ${pct(m.pResp)} para ${pct(a.v)} e a reavaliação, de ${pct(m.pReav)} para ${pct(b.v)}, sem nenhuma mudança no atendimento.` : `Com a regra oficial: ${pct(m.pResp)} de resposta e ${pct(m.pReav)} de reavaliação no prazo. Mova um controle para comparar.`;
+  const mins = [...Array(15).keys()].map(i => i + 1), tol = [...Array(25).keys()].map(i => i * 5), am = rs.filter(r => r.aci === 1), az = rs.filter(r => r.aci === 2);
+  const curva = (id, xs, f, cor, sel) => linhas(id, xs, [{label: 'No prazo', cor, data: xs.map(f), r: xs.map(x => x === sel ? 8 : 2)}], {tx: 'minutos'});
+  curva('cAm', mins, x => cResp(am, x, x).v, C.cAm, X.amarelo); curva('cAz', mins, x => cResp(az, x, x).v, C.cAz, X.azul); curva('cTol', tol, x => cReav(rs, x).v, C.teal, X.tolerancia);
+  const A = med(AV);
+  $('fazer').innerHTML = fazer([
+    [`Meta de 7 min no Amarelo e 5 min no Azul levaria o prazo de ${pct(A.pResp)} para ${pct(cResp(AV, 7, 5).v)} sem mudar o atendimento. Mudar a meta é decisão formal.`, 'Comissão do protocolo'],
+    [`Passar a tolerância de 15 para 60 min ganha pouco (${pct(A.pReav)} para ${pct(cReav(AV, 60).v)}): o problema está nas vencidas há mais de 2 h, não na regra.`, 'Comissão do protocolo'],
+    ['Decidir as metas oficiais das 4 taxas, hoje “a definir”, antes de usar o painel para cobrança.', 'Qualidade e diretoria · próxima reunião']]);
+}});
+</script>
+</body>
+</html>

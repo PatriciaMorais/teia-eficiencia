@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Protocolo NEWS2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="comum.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="dados.js"></script>
+<script src="comum.js"></script>
+</head>
+<body>
+<header></header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <section>
+    <div class="sh"><div><h2>Os alertas críticos são vistos no prazo?</h2><span class="q">O responsável tem 24 horas para reconhecer; depois disso, o alerta é escalado</span></div><span class="tag">alertas por regra, sem IA</span></div>
+    <p class="achado" id="a1"></p>
+    <div class="row">
+      <div class="ch"><h3>Alertas por regra que disparou</h3><p>Vermelho: crítico · cinza: atenção</p><div class="cv"><canvas id="cReg" role="img" aria-label="Alertas por regra que disparou"></canvas></div></div>
+      <div class="ch"><h3>Críticos por unidade e reconhecimento</h3><p>Número de alertas · clique para filtrar</p><div class="cv"><canvas id="cUn" role="img" aria-label="Críticos por unidade e reconhecimento"></canvas></div></div>
+      <div class="ch"><h3>Críticos semana a semana</h3><p>Pela data do alerta</p><div class="cv"><canvas id="cSem" role="img" aria-label="Críticos semana a semana"></canvas></div></div>
+    </div>
+  </section>
+  <section>
+    <div class="sh"><div><h2>Lista de alertas</h2><span class="q">Críticos primeiro, mais recentes no topo</span></div></div>
+    <div class="rolar alto"><table id="tAl"><thead><tr><th>Data</th><th>Nível</th><th>Regra</th><th>Unidade</th><th>Turno</th><th>Responsável</th><th>Prazo</th><th>Situação</th><th class="n">Horas até reconhecer</th><th>O que aconteceu</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section>
+    <div class="sh"><div><h2>O que fazer</h2><span class="q">Ação de gestão, quem age, prazo e indicador para acompanhar</span></div><span class="tag">regra fixa · pessoas decidem</span></div>
+    <div id="fazer"></div>
+  </section>
+</main>
+<footer></footer>
+<script>
+const AL = DADOS.alertas.map(x => ({...x, d: diaDe(x.data), u: UN.indexOf(x.unidade), crit: x.nivel === 'crítico'}));
+const ST = [['No prazo', C.teal, x => x.crit && x.reconhecido_no_prazo], ['Só após escalar', C.ambar2, x => x.crit && x.situacao === 'reconhecido após escalonamento'], ['Sem reconhecimento', C.red, x => x.crit && !x.reconhecido_em]];
+pagina({n: 7, titulo: 'Alertas e governança', usa: ['un'], fonte: 'Fonte: motor da ronda, calculado sobre a base simulada; reconhecimentos de exemplo', ajuda: {
+  cReg: ['Quantos alertas cada regra gerou.', 'C são regras críticas; A são regras de atenção.', ''],
+  cUn: ['Alertas críticos de cada unidade, conforme o reconhecimento.', 'Vermelho: ninguém registrou que viu. Verde: visto em até 24 horas.', 'Muito vermelho em todas as unidades é problema de governança, não de uma unidade.'],
+  cSem: ['Alertas críticos por semana, conforme o reconhecimento.', 'Mostra quando a rotina de reconhecer começou a funcionar.', 'O primeiro reconhecimento registrado é de novembro.']},
+render() {
+  const a = AL.filter(x => x.d >= F.de && x.d <= F.ate && (F.un == null || x.u === F.un)), c = a.filter(x => x.crit), n = ST.map(s => conta(c, s[2])), S = semanas();
+  const nsp = conta(c, x => x.codigo_gatilho === 'C1'), ob = conta(c, x => x.codigo_gatilho === 'C1' && x.prazo.includes('72'));
+  $('kpis').innerHTML = kpi('Alertas críticos', fmt(c.length), 'emitidos no período', 'crit') + kpi('Sem reconhecimento', fmt(n[2]), `de ${fmt(c.length)} críticos`, 'crit') + kpi('Reconhecidos em 24 h', pct(taxa(n[0], c.length)), `${fmt(n[0])} no prazo · ${fmt(n[1])} após escalar`) +
+    kpi('Horas até reconhecer', fmt(mediana(c.map(x => x.horas_ate_reconhecimento)), 1), 'mediana só dos reconhecidos') + kpi('Casos para o NSP', fmt(nsp), `${fmt(ob)} por óbito · ${fmt(nsp - ob)} por UTI`, 'at') + kpi('Alertas de atenção', fmt(a.length - c.length), 'sem escalonamento');
+  const nov = diaDe('2026-11-01'), cn = c.filter(x => x.d >= nov);
+  $('a1').textContent = !c.length ? 'Nenhum alerta crítico neste filtro.' : `${fmt(n[2])} de ${fmt(c.length)} alertas críticos ficaram sem reconhecimento.` + (F.de < nov && cn.length ? ` Atenção: o primeiro reconhecimento registrado é de novembro. Só em novembro, ${fmt(conta(cn, ST[0][2]))} de ${fmt(cn.length)} foram vistos em 24 horas.` : '');
+  const g = [...new Set(a.map(x => x.codigo_gatilho))].sort((x, y) => (y[0] === 'C') - (x[0] === 'C') || x.localeCompare(y)), curto = {A1: 'Amarelo não acionado', A2: 'Sequência acima da média', C1: 'Desfecho grave após falha', C2: 'Azul não acionado', C3: 'Acúmulo de não acionados', C4: 'Pico de pendências graves'};
+  barras('cReg', g.map(k => ({label: k + ' ' + curto[k], v: conta(a, x => x.codigo_gatilho === k)})), {f: v => fmt(v), cores: g.map(k => k[0] === 'C' ? C.red : C.gray)});
+  const un = UN.map((nome, k) => ({nome, k, a: c.filter(x => x.u === k)})).filter(x => x.a.length);
+  pilha('cUn', un.map(x => x.nome), ST.map(([label, cor, f]) => ({label, cor, data: un.map(x => conta(x.a, f))})), {onPick: i => escolheUn(un[i].k)});
+  desenha('cSem', {type: 'bar', data: {labels: S.map(s => br(iso(s[0]))), datasets: ST.map(([label, backgroundColor, f]) => ({label, backgroundColor, data: S.map(([i, j]) => conta(c, x => x.d >= i && x.d <= j && f(x)))}))}, options: {plugins: {legend: {position: 'bottom'}}, scales: {x: {stacked: true, ...semGrade}, y: eixo({stacked: true, ticks: {precision: 0}})}}});
+  $('tAl').tBodies[0].innerHTML = [...a].sort((x, y) => y.crit - x.crit || y.d - x.d).map(x => `<tr><td>${br(x.data)}</td><td><span class="flag ${x.crit ? 'r' : ''}">${x.nivel}</span></td><td>${x.codigo_gatilho}</td><td>${x.unidade}</td><td>${x.turno || '—'}</td><td>${x.dono}</td><td>${x.prazo}</td><td>${x.situacao}</td><td class="n">${fmt(x.horas_ate_reconhecimento, 1)}</td><td>${x.descricao}</td></tr>`).join('') || '<tr><td colspan="10" class="ctx">Nenhum alerta neste filtro.</td></tr>';
+  $('fazer').innerHTML = fazer([
+    ['Todo crítico tem responsável e prazo. Quem recebe registra o reconhecimento em até 24 h; sem isso, o alerta é escalado no dia seguinte.', 'Responsável do alerta · 24 h'],
+    ['Óbito após falha no protocolo (regra C1): notificação em até 72 h (RDC 36/2013). Transferência para UTI: análise do caso e notificação mensal, se for evento adverso.', 'Núcleo de Segurança do Paciente'],
+    ['Muitos alertas escalados ou sem reconhecimento é problema de governança, não de uma unidade. Levar à reunião semanal.', 'Qualidade e diretoria · semanal']], 'Recomendações de gestão. Não substituem o julgamento clínico.');
+}});
+</script>
+</body>
+</html>

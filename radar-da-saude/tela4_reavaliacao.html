@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Protocolo NEWS2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="comum.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="dados.js"></script>
+<script src="comum.js"></script>
+</head>
+<body>
+<header></header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <section>
+    <div class="sh"><div><h2>A reavaliação acontece no prazo?</h2><span class="q">Paciente avaliado de novo na frequência que o risco pede, com 15 minutos de tolerância</span></div></div>
+    <p class="achado" id="a1"></p>
+    <div class="row">
+      <div class="ch"><h3>Reavaliação no prazo, por unidade e turno</h3><p>Em cinza: atraso mediano das vencidas · clique para filtrar</p><div class="rolar" id="tReav"></div></div>
+      <div class="ch"><h3>Tamanho do atraso, por risco</h3><p>Só as reavaliações vencidas</p><div class="cv"><canvas id="cAtr" role="img" aria-label="Tamanho do atraso, por risco"></canvas></div></div>
+      <div class="ch"><h3>Semana a semana</h3><p>Linha tracejada: hospital, quando há filtro · ponto vazado: semana incompleta</p><div class="cv"><canvas id="cReavS" role="img" aria-label="Semana a semana"></canvas></div></div>
+    </div>
+  </section>
+  <section>
+    <div class="sh"><div><h2>O registro está completo?</h2><span class="q">Sinais vitais em branco e conduta sem registro</span></div></div>
+    <p class="achado" id="a2"></p>
+    <div class="row">
+      <div class="ch"><h3>Sinal vital em branco, por unidade</h3><p>Número de avaliações · clique para filtrar</p><div class="cv"><canvas id="cSin" role="img" aria-label="Sinal vital em branco, por unidade"></canvas></div></div>
+      <div class="ch"><h3>Registros incompletos, por unidade</h3><p>% das avaliações · laranja: acima do hospital · clique para filtrar</p><div class="cv"><canvas id="cInc" role="img" aria-label="Registros incompletos, por unidade"></canvas></div></div>
+      <div class="ch"><h3>Carga de trabalho e cumprimento</h3><p>Avaliações por leito a cada 24 h, ajustadas pela duração do turno</p>    <div class="rolar"><table id="tCarga"><thead><tr><th>Unidade</th><th class="n">Leitos</th><th class="n">Carga</th><th class="n">Reaval. no prazo</th><th class="n">Registro completo</th></tr></thead><tbody></tbody></table></div><p class="nota">Carga maior ao lado de taxa boa indica que o volume sozinho não explica o atraso.</p></div>
+    </div>
+  </section>
+  <section>
+    <div class="sh"><div><h2>O que fazer</h2><span class="q">Ação de gestão, quem age, prazo e indicador para acompanhar</span></div><span class="tag">regra fixa · pessoas decidem</span></div>
+    <div id="fazer"></div>
+  </section>
+</main>
+<footer></footer>
+<script>
+const FA = [['Até 30 min', C.light, 30], ['30 a 60 min', C.ambar1, 60], ['60 a 120 min', C.ambar2, 120], ['Mais de 2 h', C.amber, 1e9]], fa = v => FA.findIndex(x => v <= x[2]);
+const SV = [['FR', 1, C.navy], ['Consciência', 16, C.teal], ['Temperatura', 32, C.ambar2], ['PA sistólica', 4, C.gray], ['SpO2', 2, C.red], ['FC', 8, C.cAz]];
+const peso = t => t == null ? 1 : [.25, .25, .5][t], carga = (rs, l) => rs.length / (l * (F.ate - F.de + 1) * peso(F.tu));
+pagina({n: 4, titulo: 'Reavaliação e registro', ajuda: {
+  tReav: ['% de reavaliações feitas no prazo, em cada unidade e turno.', 'Quanto mais escura a célula, mais reavaliação vencida. O contorno vermelho marca a pior.', 'A última avaliação de cada paciente fica fora da conta (não se aplica).'],
+  cAtr: ['Entre as reavaliações vencidas, quanto tempo passou do horário previsto.', 'Quanto mais laranja escuro, maior o atraso.', 'Risco alto pede registro a cada hora; risco baixo, a cada 4 ou 6 horas.'],
+  cReavS: ['% de reavaliações no prazo em cada semana.', 'Linha que sobe é melhora.', ''],
+  cSin: ['Qual sinal vital ficou em branco.', 'Barra maior é mais avaliação incompleta.', 'Com sinal em branco, o escore pode estar subestimado.'],
+  cInc: ['% de avaliações com algum sinal vital em branco.', 'Laranja: pior que o hospital no mesmo período.', '']},
+render() {
+  const rs = filtra(), h = hospital(), m = med(rs), H = med(h), S = semanas(), v = rs.filter(r => r.reav === 0), v2 = conta(v, r => r.atraso > 120);
+  $('kpis').innerHTML = kpiPct('Reavaliação no prazo', m.pReav, H.pReav, m.reav) + kpi('Reavaliações vencidas', fmt(m.s[2]), 'enfermagem da unidade', 'at') + kpi('Atraso das vencidas (min)', fmt(m.atraso), 'mediana') +
+    kpiPct('Registros completos', m.pReg, H.pReg, m.n) + kpi('Registros incompletos', fmt(m.s[3]), 'enfermagem da unidade', 'at') + kpi('Conduta não registrada', fmt(m.s[4]), 'coordenação médica', 'at');
+  const p = matriz('tReav', rs, x => x.pReav, x => x.atraso == null ? 'sem vencidas' : 'atraso ' + fmt(x.atraso) + ' min', false, x => x.reav);
+  $('a1').textContent = !m.reav ? 'Nenhuma reavaliação prevista neste filtro.' : `${pct(m.pReav)} das reavaliações foram feitas no prazo.` + (p ? ` Pior ponto: ${UN[p.u]}, turno da ${TURNOS[p.t].toLowerCase()} (${pct(p.v)}).` : '') + (v.length ? ` ${fmt(v2)} de ${fmt(v.length)} vencidas passaram de 2 horas.` : '');
+  pilha('cAtr', RISCOS.map(r => 'Risco ' + r.toLowerCase()), FA.map(([label, cor], i) => ({label, cor, data: RISCOS.map((_, k) => conta(v, r => r.risco === k && fa(r.atraso) === i))})), {cem: true});
+  const sm = a => S.map(([i, f]) => med(a.filter(r => r.dia >= i && r.dia <= f)).pReav);
+  linhas('cReavS', S.map(s => br(iso(s[0]))), [{label: 'Reavaliação no prazo', cor: C.navy, data: sm(rs)}, ...(recortado() ? [{label: 'Reavaliação no prazo · hospital', cor: C.navy, ref: 1, data: sm(h)}] : [])], {y: eixoPct({beginAtZero: false, suggestedMin: 60}), parcial: S.map(s => !s[2])});
+  const un = UN.map((label, k) => { const a = rs.filter(r => r.un === k); return {label, k, a, m: med(a)}; }).filter(x => x.m.n), sv = SV.map(([label, b, cor]) => ({label, cor, data: un.map(x => conta(x.a, r => r.falta & b))})).filter(d => d.data.some(Boolean));
+  const ts = sv.map(d => ({n: d.label, v: d.data.reduce((a, b) => a + b, 0)})).sort((a, b) => b.v - a.v), inc = un.map(x => ({label: x.label, k: x.k, v: 100 - x.m.pReg, n: x.m.n})).sort((a, b) => b.v - a.v);
+  $('a2').textContent = !m.n ? 'Nenhuma avaliação neste filtro.' : !m.s[3] ? 'Nenhum registro incompleto neste filtro.' : `${pct(m.pReg)} dos registros estão completos. O sinal mais esquecido é ${ts[0].n} (${fmt(ts[0].v)} de ${fmt(m.s[3])}).` + (inc.length > 1 ? ` Mais incompletos: ${inc[0].label} (${pct(inc[0].v)}).` : '');
+  pilha('cSin', un.map(x => x.label), sv, {onPick: i => escolheUn(un[i].k)});
+  barras('cInc', inc, {ref: 100 - H.pReg, piorAlto: true, onPick: escolheUn});
+  $('tCarga').tBodies[0].innerHTML = un.map(x => ({...x, c: carga(x.a, DADOS.leitos[x.k])})).sort((a, b) => b.c - a.c).map(x => `<tr class="clk" data-u="${x.k}"><td>${x.label}</td><td class="n">${DADOS.leitos[x.k]}</td><td class="n">${fmt(x.c, 2)}</td><td class="n">${pct(x.m.pReav)}</td><td class="n">${pct(x.m.pReg)}</td></tr>`).join('');
+  document.querySelectorAll('#tCarga .clk').forEach(tr => tr.onclick = () => escolheUn(+tr.dataset.u)); aviva('tCarga');
+  const A = med(AV), vv = AV.filter(r => r.reav === 0), U = UN.map((u, k) => { const a = AV.filter(r => r.un === k); return {u, m: med(a), c: a.length / (DADOS.leitos[k] * DADOS.dias)}; }), pr = [...U].sort((a, b) => a.m.pReav - b.m.pReav)[0], rg = [...U].sort((a, b) => a.m.pReg - b.m.pReg), cg = [...U].sort((a, b) => b.c - a.c)[0];
+  $('fazer').innerHTML = fazer([
+    [`${fmt(conta(vv, r => r.atraso > 120))} de ${fmt(vv.length)} reavaliações vencidas passam de 2 h (mediana ${fmt(A.atraso)} min). Ajustar a rotina de aferição por turno, começando por ${pr.u} (${pct(pr.m.pReav)} no prazo).`, 'Enfermagem da unidade · 30 dias · reavaliação no prazo'],
+    [`FR é o sinal mais deixado em branco (${fmt(conta(AV, r => r.falta & 1))} de ${fmt(A.s[3])}). Treinamento curto nos 6 parâmetros, prioridade ${rg[0].u} (${pct(rg[0].m.pReg)} completos) e ${rg[1].u} (${pct(rg[1].m.pReg)}).`, 'Coord. de enfermagem · 30 dias · registros completos'],
+    [`Carga não explica o atraso: ${cg.u} tem a maior carga (${fmt(cg.c, 2)}) e ${pct(cg.m.pReav)} no prazo; ${pr.u} tem ${fmt(pr.c, 2)} e ${pct(pr.m.pReav)}. Discutir a organização do trabalho, sem culpa individual.`, 'Coordenações · próxima reunião · no prazo por unidade']]);
+}});
+</script>
+</body>
+</html>
